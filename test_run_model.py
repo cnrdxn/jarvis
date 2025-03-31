@@ -1,6 +1,5 @@
-from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils 
-from transformers import TextStreamer
-from params import ModelParams
+from transformers import AutoModelForCausalLM, AutoTokenizer, utils, TextStreamer
+from ModelFuncs import ModelParams
 import logging
 
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -14,17 +13,48 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto",
     trust_remote_code=True
 )
+streamer = TextStreamer(tokenizer, skip_promt = True, skip_special_tokens = True)
 
-prompt = ModelParams.jarvis_prompt + "how has your day been?"
+'''
+thoughts:
+- things that need to happen:
+  - user input 
+  - build master input (LIST OF TENSORS, TEXT AND LENGTH)
+  - 
+  - adding tuple of prompt and tokens to the master queue
+  - respond
+  - if prompt is too big, pop first addition
+- each element of queue will be a call and response
+- order:
+  1. input
+  2. build master input (LIST OF TENSORS, AND LENGTH)
+  3. respond
+  4. compile call and response into element of queue
+  - 
+'''
+
+# while True:
+
+prompt = f"[INST] {ModelParams.jarvis_prompt.strip()} {input("What can i help you with: ").strip()} [/INST]"
+
 # prompt = "explain potential energy to me"
 inputs = tokenizer(prompt, return_tensors="pt").to('cuda')
 
-# print out one by one
-streamer = TextStreamer(tokenizer, skip_prompt = True, skip_special_tokens = True)
 bleh = model.generate(
     **inputs,
     max_new_tokens = 1000,
-    streamer = streamer
+    # streamer = streamer
 )
 
-print(type(bleh))
+print(tokenizer.decode(bleh[0], skip_special_tokens=True).replace(ModelParams.jarvis_prompt, ""))
+
+messages = [
+{"role": "user", "content": "bbbbbb"},
+{"role": "assistant", "content" : "aaaaa"},
+{"role": "user", "content" : "bbbb"},
+{"role": "assistant", "content" : "aaaaa"},
+{"role": "user", "content" : "bbbbb"},
+{"role": "assistant", "content" : "aaaaa"}
+]
+prompt = tokenizer.apply_chat_template(messages, tokenize=True)
+print(prompt)
