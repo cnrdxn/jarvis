@@ -35,26 +35,33 @@ thoughts:
 
 # while True:
 
-prompt = f"[INST] {ModelParams.jarvis_prompt.strip()} {input("What can i help you with: ").strip()} [/INST]"
+# prompt = f"[INST] {ModelParams.jarvis_prompt.strip()} {input("What can i help you with: ").strip()} [/INST]"
 
-# prompt = "explain potential energy to me"
-inputs = tokenizer(prompt, return_tensors="pt").to('cuda')
-
-bleh = model.generate(
-    **inputs,
-    max_new_tokens = 1000,
-    # streamer = streamer
-)
-
-print(tokenizer.decode(bleh[0], skip_special_tokens=True).replace(ModelParams.jarvis_prompt, ""))
-
-messages = [
-{"role": "user", "content": "bbbbbb"},
-{"role": "assistant", "content" : "aaaaa"},
-{"role": "user", "content" : "bbbb"},
-{"role": "assistant", "content" : "aaaaa"},
-{"role": "user", "content" : "bbbbb"},
-{"role": "assistant", "content" : "aaaaa"}
+prompt = [
+{"role": "user", "content": ModelParams.jarvis_prompt.strip()},
+{"role": "assistant", "content" : "understood, sir. i'm here to help."},
 ]
-prompt = tokenizer.apply_chat_template(messages, tokenize=True)
-print(prompt)
+
+while True:
+  prompt.append({
+    "role": "user",
+    "content": input("what can i help you with: ")
+  })
+
+  prompt_str = tokenizer.apply_chat_template(prompt, tokenize=False)
+  prompt_len_tokens = len(tokenizer.apply_chat_template(prompt, tokenize=True))
+
+  output = model.generate(
+      **tokenizer(prompt_str, return_tensors="pt").to('cuda'),
+      max_new_tokens = 1000,
+      # streamer = streamer
+  )
+
+  output_chopped = output[0][prompt_len_tokens:]
+  hr_output = tokenizer.decode(output_chopped, skip_special_tokens=True)
+
+  print(hr_output)
+  prompt.append({
+      "role": "assistant",
+      "content": hr_output
+  })
