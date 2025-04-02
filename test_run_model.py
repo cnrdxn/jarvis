@@ -1,5 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, utils, TextStreamer
-from ModelFuncs import ModelParams
+from ModelFuncs import ModelInitiation, ModelElements
 import logging
 
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -7,13 +7,16 @@ logging.getLogger("transformers").setLevel(logging.WARNING)
 logging.getLogger("ENV").setLevel(logging.WARNING)
 utils.logging.set_verbosity_error()
 
-tokenizer = AutoTokenizer.from_pretrained(ModelParams.model_path, use_fast=True)
+# object that... idk im still not entirely sure what a tokenizer does
+tokenizer = AutoTokenizer.from_pretrained(ModelInitiation.model_path, use_fast=True)
 model = AutoModelForCausalLM.from_pretrained(
-    ModelParams.model_path,
+    ModelInitiation.model_path,
     device_map="auto",
     trust_remote_code=True
 )
 streamer = TextStreamer(tokenizer, skip_promt = True, skip_special_tokens = True)
+
+elements = ModelElements()
 
 '''
 thoughts:
@@ -35,21 +38,22 @@ thoughts:
 
 # while True:
 
-# prompt = f"[INST] {ModelParams.jarvis_prompt.strip()} {input("What can i help you with: ").strip()} [/INST]"
-
-prompt = [
-{"role": "user", "content": ModelParams.jarvis_prompt.strip()},
-{"role": "assistant", "content" : "understood, sir. i'm here to help."},
-]
 
 while True:
-  prompt.append({
+  elements.current_prompt.append({
     "role": "user",
     "content": input("what can i help you with: ")
   })
 
-  prompt_str = tokenizer.apply_chat_template(prompt, tokenize=False)
-  prompt_len_tokens = len(tokenizer.apply_chat_template(prompt, tokenize=True))
+  prompt_str = tokenizer.apply_chat_template(elements.current_prompt, tokenize=False)
+  print()
+  print()
+  print()
+  print(prompt_str)
+  print()
+  print()
+  print()
+  prompt_len_tokens = len(tokenizer.apply_chat_template(elements.current_prompt, tokenize=True))
 
   output = model.generate(
       **tokenizer(prompt_str, return_tensors="pt").to('cuda'),
@@ -61,7 +65,9 @@ while True:
   hr_output = tokenizer.decode(output_chopped, skip_special_tokens=True)
 
   print(hr_output)
-  prompt.append({
+
+  # print(hr_output)
+  elements.current_prompt.append({
       "role": "assistant",
       "content": hr_output
   })
