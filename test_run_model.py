@@ -40,19 +40,28 @@ thoughts:
 
 
 while True:
-  elements.current_prompt.append({
-    "role": "user",
-    "content": input("what can i help you with: ")
-  })
+  print()
+  print()
+  print()
+
+  #################################################################################
+  ##################### This is the window where time matters #####################
+  # elements.current_prompt.append({
+  #   "role": "user",
+  #   "content": input("what can i help you with: ")
+  # })
+
+  elements.addToQueue(input("what can i help you with: "))
+
+  print("current status of queue:")
+  for i in elements.current_prompt:
+    print("-", i)
+  print()
+  print(f"current length: {len(elements.current_prompt)}")
+  print()
+  
 
   prompt_str = tokenizer.apply_chat_template(elements.current_prompt, tokenize=False)
-  print()
-  print()
-  print()
-  print(prompt_str)
-  print()
-  print()
-  print()
   prompt_len_tokens = len(tokenizer.apply_chat_template(elements.current_prompt, tokenize=True))
 
   output = model.generate(
@@ -65,9 +74,12 @@ while True:
   hr_output = tokenizer.decode(output_chopped, skip_special_tokens=True)
 
   print(hr_output)
+  #################################################################################
+  #################################################################################
+  
+  # elements.current_prompt.append({
+  #     "role": "assistant",
+  #     "content": hr_output
+  # })
 
-  # print(hr_output)
-  elements.current_prompt.append({
-      "role": "assistant",
-      "content": hr_output
-  })
+  elements.addToQueue(hr_output, False)

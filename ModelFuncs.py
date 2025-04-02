@@ -20,6 +20,7 @@ class ModelInitiation:
 class ModelElements:
     # establishes the prompt that will be added to
     current_prompt = []
+    max_exchanges = 1500
 
     def __init__(self):
         self.current_prompt = [
@@ -30,5 +31,18 @@ class ModelElements:
             {"role": "user", "content": "You awake?"},
             {"role": "assistant", "content": "For you, sir, always."},
         ]
+
+    def addToQueue(self, content, user=True):
+        if len(self.current_prompt) > self.max_exchanges:
+            self.current_prompt.pop(4)
+            self.current_prompt.pop(4)
+
+            for i in self.current_prompt:
+                print(i)
+        
+        self.current_prompt.append({
+            "role": 'user' if user else 'assistant',
+            "content": content
+        })
 
 # class that overrides TextStreamer's put logic so i can capture the output as a string and build my buffer
