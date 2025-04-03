@@ -1,5 +1,8 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer
 from queue import Queue
+import string
+
+SPLIT_PUNCTUATION = [".", "!", "?", ",", ";", ":", "—", "..."]
 
 # class that holds parameters to the model like the intiial prompt & associated values
 class ModelInitiation:
@@ -50,8 +53,19 @@ class ModelElements:
 
 # class that overrides TextStreamer's put logic so i can cowboy the intial prompt so it doesn't freaking get printed out
 class CustomizedStreamer(TextStreamer):
-    def testing():
-        print("hello")
+    def __init__(self, tokenizer: "AutoTokenizer", skip_prompt: bool = False, **decode_kwargs):
+        self.tokenizer = tokenizer
+        self.skip_prompt = skip_prompt
+        self.decode_kwargs = decode_kwargs
+
+        # variables used in the streaming process
+        self.token_cache = []
+        self.print_len = 0
+        self.next_tokens_are_prompt = True
+        self.current_cache = ""
+
+    def contains_punctuation(self, text: str):
+        return any(char in SPLIT_PUNCTUATION for char in text)
     
     def put(self, value):
         """
@@ -86,5 +100,25 @@ class CustomizedStreamer(TextStreamer):
             self.print_len += len(printable_text)
 
         # this right here is the magical little bit of code
-        if len(printable_text.strip().split()) < 4:
-            self.on_finalized_text(printable_text)
+        if len(printable_text.strip().split()) < 2:
+            self.current_cache += printable_text
+            if self.contains_punctuation(printable_text):
+                self.on_finalized_text(self.current_cache)
+                self.current_cache = ""
+
+    def end(self):
+        """Flushes any remaining cache and prints a newline to stdout."""
+        # Flush the cache, if it exists
+        if len(self.token_cache) > 0:
+            text = self.tokenizer.decode(self.token_cache, **self.decode_kwargs)
+            printable_text = text[self.print_len :]
+            self.token_cache = []
+            self.print_len = 0
+        else:
+            printable_text = ""
+
+        self.next_tokens_are_prompt = True
+        self.current_cache += printable_text
+        self.on_finalized_text(self.current_cache)
+        self.current_cache = ""
+
