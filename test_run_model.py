@@ -1,5 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, utils, TextStreamer
-from ModelFuncs import ModelInitiation, ModelElements
+from ModelFuncs import ModelInitiation, ModelElements, CustomizedStreamer
 import logging
 
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -14,7 +14,7 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto",
     trust_remote_code=True
 )
-streamer = TextStreamer(tokenizer, skip_promt = True, skip_special_tokens = True)
+streamer = CustomizedStreamer(tokenizer, skip_promt = True, skip_special_tokens = True)
 
 elements = ModelElements()
 
@@ -41,25 +41,12 @@ thoughts:
 
 while True:
   print()
-  print()
-  print()
 
   #################################################################################
   ##################### This is the window where time matters #####################
-  # elements.current_prompt.append({
-  #   "role": "user",
-  #   "content": input("what can i help you with: ")
-  # })
 
   elements.addToQueue(input("what can i help you with: "))
-
-  print("current status of queue:")
-  for i in elements.current_prompt:
-    print("-", i)
   print()
-  print(f"current length: {len(elements.current_prompt)}")
-  print()
-  
 
   prompt_str = tokenizer.apply_chat_template(elements.current_prompt, tokenize=False)
   prompt_len_tokens = len(tokenizer.apply_chat_template(elements.current_prompt, tokenize=True))
@@ -67,19 +54,18 @@ while True:
   output = model.generate(
       **tokenizer(prompt_str, return_tensors="pt").to('cuda'),
       max_new_tokens = 1000,
-      # streamer = streamer
+      streamer = streamer
   )
 
   output_chopped = output[0][prompt_len_tokens:]
   hr_output = tokenizer.decode(output_chopped, skip_special_tokens=True)
 
-  print(hr_output)
+  # print(hr_output)
   #################################################################################
   #################################################################################
   
-  # elements.current_prompt.append({
-  #     "role": "assistant",
-  #     "content": hr_output
-  # })
-
   elements.addToQueue(hr_output, False)
+  # print()
+  # print()
+  # print()
+  # print(elements.current_prompt_text)
