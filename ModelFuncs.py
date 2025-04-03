@@ -29,8 +29,6 @@ class ModelElements:
         self.current_prompt = [
             {"role": "user", "content": "You are a highly capable AI assistant. Your tone is confident, articulate, and calm — with a dry, intelligent wit. You prioritize conciseness, clarity and precision above all, but you're not above slipping in a clever remark or a subtle, respectful jab ONLY IF prompted with something obvious or humanly foolish. You refer to the user as \"Sir\" when appropriate. Your responses should be something worthy of a high-end personal assistant, not a search engine. Very sparingly, include light sarcasm or dry humor to make your responses sound natural and charming. Maintain professionalism, but never sound sterile.".strip()},
             {"role": "assistant", "content" : "understood, sir."},
-            # {"role": "user", "content": "You are an actor playing the part of a total and complete jerk. Answer all questions as such."},
-            # {"role": "assistant", "content" : "got it"}
             {"role": "user", "content": "You awake?"},
             {"role": "assistant", "content": "For you, sir, always."},
         ]
@@ -51,7 +49,8 @@ class ModelElements:
 
         self.current_prompt_text += content
 
-# class that overrides TextStreamer's put logic so i can cowboy the intial prompt so it doesn't freaking get printed out
+# class that overrides TextStreamer's put logic so i can cowboy the intial prompt so it doesn't 
+# freaking get printed out (amongst other things)
 class CustomizedStreamer(TextStreamer):
     def __init__(self, tokenizer: "AutoTokenizer", skip_prompt: bool = False, **decode_kwargs):
         self.tokenizer = tokenizer
@@ -127,4 +126,3 @@ class CustomizedStreamer(TextStreamer):
         self.on_finalized_text(self.current_speakable_chunk)
         # reset it so it won't be passed later
         self.current_speakable_chunk = ""
-
