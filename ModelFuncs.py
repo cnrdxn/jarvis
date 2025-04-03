@@ -2,7 +2,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, 
 from queue import Queue
 import string
 
-SPLIT_PUNCTUATION = [".", "!", "?", ",", ";", ":", "—", "..."]
+SPLIT_PUNCTUATION = [".", "!", "?", "..."]
 
 # class that holds parameters to the model like the intiial prompt & associated values
 class ModelInitiation:
@@ -62,7 +62,7 @@ class CustomizedStreamer(TextStreamer):
         self.token_cache = []
         self.print_len = 0
         self.next_tokens_are_prompt = True
-        self.current_cache = ""
+        self.current_speakable_chunk = ""
 
     def contains_punctuation(self, text: str):
         return any(char in SPLIT_PUNCTUATION for char in text)
@@ -100,11 +100,14 @@ class CustomizedStreamer(TextStreamer):
             self.print_len += len(printable_text)
 
         # this right here is the magical little bit of code
-        if len(printable_text.strip().split()) < 2:
-            self.current_cache += printable_text
+        if len(printable_text.strip().split()) < 4:
+            # build the current cache that is what the TTS API can injest
+            self.current_speakable_chunk += printable_text
+            # if it seems like the current sentence has ended, print it to the screen (although later 
+            # this will be send to API) and reset the sentence
             if self.contains_punctuation(printable_text):
-                self.on_finalized_text(self.current_cache)
-                self.current_cache = ""
+                self.on_finalized_text(self.current_speakable_chunk)
+                self.current_speakable_chunk = ""
 
     def end(self):
         """Flushes any remaining cache and prints a newline to stdout."""
@@ -118,7 +121,10 @@ class CustomizedStreamer(TextStreamer):
             printable_text = ""
 
         self.next_tokens_are_prompt = True
-        self.current_cache += printable_text
-        self.on_finalized_text(self.current_cache)
-        self.current_cache = ""
+        # add to the current chunk the printable text
+        self.current_speakable_chunk += printable_text
+        # print it (again, will be hijacked)
+        self.on_finalized_text(self.current_speakable_chunk)
+        # reset it so it won't be passed later
+        self.current_speakable_chunk = ""
 

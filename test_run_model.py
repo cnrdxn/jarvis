@@ -45,6 +45,7 @@ while True:
   #################################################################################
   ##################### This is the window where time matters #####################
 
+  print()
   elements.addToQueue(input("what can i help you with: "))
   print()
 
@@ -65,7 +66,3 @@ while True:
   #################################################################################
   
   elements.addToQueue(hr_output, False)
-  # print()
-  # print()
-  # print()
-  # print(elements.current_prompt_text)
