@@ -1,4 +1,11 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer
+from classes.TTSFuncs import TTS
+import logging
+logging.getLogger("accelerate").setLevel(logging.WARNING)
+logging.getLogger("transformers").setLevel(logging.WARNING)
+logging.getLogger("ENV").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+utils.logging.set_verbosity_error()
 
 SPLIT_PUNCTUATION = [".", "!", "?", "..."]
 
@@ -34,6 +41,7 @@ class ModelElements:
         self.current_prompt_text = ""
         for i in self.current_prompt:
             self.current_prompt_text = self.current_prompt_text + i["content"] 
+        
 
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
@@ -60,6 +68,8 @@ class CustomizedStreamer(TextStreamer):
         self.print_len = 0
         self.next_tokens_are_prompt = True
         self.current_speakable_chunk = ""
+
+        self.tts_client = TTS()
 
     def contains_punctuation(self, text: str):
         return any(char in SPLIT_PUNCTUATION for char in text)
@@ -104,6 +114,7 @@ class CustomizedStreamer(TextStreamer):
             # this will be send to API) and reset the sentence
             if self.contains_punctuation(printable_text):
                 self.on_finalized_text(self.current_speakable_chunk)
+                self.tts_client.play_specified_audio(self.current_speakable_chunk)
                 self.current_speakable_chunk = ""
 
     def end(self):
@@ -122,5 +133,8 @@ class CustomizedStreamer(TextStreamer):
         self.current_speakable_chunk += printable_text
         # print it (again, will be hijacked)
         self.on_finalized_text(self.current_speakable_chunk)
+        self.tts_client.play_specified_audio(self.current_speakable_chunk)
         # reset it so it won't be passed later
         self.current_speakable_chunk = ""
+        # wait on the tts
+        self.tts_client.wait_until_done()
