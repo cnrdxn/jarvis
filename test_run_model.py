@@ -9,8 +9,7 @@ logging.getLogger("ENV").setLevel(logging.WARNING)
 utils.logging.set_verbosity_error()
 
 config = Config()
-
-
+TTS_key = config.get_key("API_KEYS", "eleven_labs_tts")
 
 # object that... idk im still not entirely sure what a tokenizer does
 tokenizer = AutoTokenizer.from_pretrained(ModelInitiation.model_path, use_fast=True)
