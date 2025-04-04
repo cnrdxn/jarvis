@@ -2,8 +2,6 @@
 import os
 import requests
 import subprocess
-from elevenlabs import ElevenLabs, stream
-from Config import Config
 from TTSFuncs import TTS
 
 tts_client = TTS()
@@ -12,7 +10,7 @@ print(f"this is me doing other logic: {1+1}")
 tts_client.play_specified_audio("I take it back, i made a mistake.")
 print(f"this is me doing other logic: {2+1}")
 tts_client.play_specified_audio("it actually departs from Heathrow.")
-tts_client.queue.join() # gotta wait until the thread guy is done
+tts_client.wait_until_done()
 
 # client = ElevenLabs(
 #     api_key=Config().get_key("API_KEYS", "eleven_labs_tts"),

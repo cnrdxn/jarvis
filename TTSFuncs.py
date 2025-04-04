@@ -50,6 +50,9 @@ class TTS:
             stream(audio_stream)
             self.queue.task_done()
 
+    def wait_until_done(self):
+        self.queue.join()
+
 
 
     

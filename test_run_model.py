@@ -6,6 +6,7 @@ import logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
 logging.getLogger("transformers").setLevel(logging.WARNING)
 logging.getLogger("ENV").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
 utils.logging.set_verbosity_error()
 
 config = Config()
