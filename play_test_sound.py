@@ -1,8 +1,5 @@
 # from TTSFuncs import TTS
-import os
-import requests
-import subprocess
-from TTSFuncs import TTS
+from classes.TTSFuncs import TTS
 
 tts_client = TTS()
 tts_client.play_specified_audio("Your flight to London is scheduled to depart at 11:00 PM, sir. It's being flown asynchronously. I've sent the itinerary to your phone.")
