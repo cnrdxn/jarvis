@@ -1,6 +1,4 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer
-from queue import Queue
-import string
 
 SPLIT_PUNCTUATION = [".", "!", "?", "..."]
 

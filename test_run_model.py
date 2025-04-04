@@ -1,11 +1,16 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, utils, TextStreamer
 from ModelFuncs import ModelInitiation, ModelElements, CustomizedStreamer
+from Config import Config
 import logging
 
 logging.getLogger("accelerate").setLevel(logging.WARNING)
 logging.getLogger("transformers").setLevel(logging.WARNING)
 logging.getLogger("ENV").setLevel(logging.WARNING)
 utils.logging.set_verbosity_error()
+
+config = Config()
+
+
 
 # object that... idk im still not entirely sure what a tokenizer does
 tokenizer = AutoTokenizer.from_pretrained(ModelInitiation.model_path, use_fast=True)
