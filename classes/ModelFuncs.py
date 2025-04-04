@@ -1,5 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer
-from TTSFuncs import TTS
+from classes.TTSFuncs import TTS
 import logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
 logging.getLogger("transformers").setLevel(logging.WARNING)
