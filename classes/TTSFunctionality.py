@@ -1,6 +1,3 @@
-import os
-import requests
-import subprocess
 import threading
 import queue
 from elevenlabs import ElevenLabs, stream

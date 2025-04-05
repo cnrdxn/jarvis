@@ -1,5 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, utils, TextStreamer
-from classes.ModelFuncs import ModelInitiation, ModelElements, CustomizedStreamer
+from classes.ModelFunctionality import ModelInitiation, ModelElements, CustomizedStreamer
 import logging
 
 logging.getLogger("accelerate").setLevel(logging.WARNING)
