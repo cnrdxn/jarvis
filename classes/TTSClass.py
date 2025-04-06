@@ -25,7 +25,13 @@ class TTS:
         audio_stream = self.client.text_to_speech.convert_as_stream(
             text = "Your flight to London is scheduled to depart at 11:00 PM, sir. I've sent the itinerary to your phone.",
             voice_id = "onwK4e9ZLuTAKqWW03F9",
-            model_id = "eleven_flash_v2_5"
+            model_id = "eleven_flash_v2_5",
+            voice_settings = {
+                "stability": 0.66,
+                "similarity_boost": 0.64,
+                "use_speaker_boost": True,
+                "speed": 1.10   # <--- 1.0 is normal speed, 1.2 is 20% faster, 0.8 is slower
+            }
         )
 
         stream(audio_stream)

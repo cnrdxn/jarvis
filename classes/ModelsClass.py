@@ -1,5 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer
-from classes.TTSFunctionality import TTS
+from classes.TTSClass import TTS
 import logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
 logging.getLogger("transformers").setLevel(logging.WARNING)
@@ -10,7 +10,7 @@ utils.logging.set_verbosity_error()
 SPLIT_PUNCTUATION = [".", "!", "?", "..."]
 
 # class that holds parameters to the model like the intiial prompt & associated values
-class ModelInitiation:
+class ConversationalModelInitiation:
     # where the model lives
     model_path = "models/Mistral-7B-Instruct-v0.3-GPTQ-4bit"
 
@@ -25,7 +25,7 @@ class ModelInitiation:
     )
 
 # houses the current prompt
-class ModelElements:
+class ConversationalModelElements:
     # establishes the prompt that will be added to
     current_prompt = []
     max_exchanges = 1500
