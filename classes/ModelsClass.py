@@ -1,5 +1,7 @@
-from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer
+from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer, AutoModelForSequenceClassification
 from classes.TTSClass import TTS
+import torch
+
 import logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
 logging.getLogger("transformers").setLevel(logging.WARNING)
@@ -10,30 +12,16 @@ utils.logging.set_verbosity_error()
 SPLIT_PUNCTUATION = [".", "!", "?", "..."]
 
 ######################### Conversational Model #########################
-# class that holds parameters to the model like the intiial prompt & associated values
-class ConversationalModelInitiation:
+class ConversationalModel:
     # where the model lives
     model_path = "models/Mistral-7B-Instruct-v0.3-GPTQ-4bit"
 
-    # config
-    model_numeric_config = GenerationConfig(
-        temperature=0.7,
-        top_p=0.9,
-        top_k=40,
-        repetition_penalty=1.15,
-        do_sample=True,
-        max_new_tokens=200,
-    )
-
-# houses the current prompt
-class ConversationalModel:
-
     def __init__(self):
         # object that... idk im still not entirely sure what a tokenizer does
-        self.tokenizer = AutoTokenizer.from_pretrained(ConversationalModelInitiation.model_path, use_fast=True)
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_path, use_fast=True)
         # actual LLM model
         self.model = AutoModelForCausalLM.from_pretrained(
-            ConversationalModelInitiation.model_path,
+            self.model_path,
             device_map="auto",
             trust_remote_code=True
         )
@@ -55,7 +43,8 @@ class ConversationalModel:
         self.current_prompt_text = ""
         for i in self.current_prompt:
             self.current_prompt_text = self.current_prompt_text + i["content"] 
-        
+
+        self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
 
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
@@ -67,8 +56,46 @@ class ConversationalModel:
             "content": content
         })
 
-        print("in here")
         self.current_prompt_text += content
+
+    def ask(self, text):
+        self.addToQueue(text)
+        # take input and add to conversation queue, so the LLM understands it as a previous conversation
+        prompt_str = self.tokenizer.apply_chat_template(self.current_prompt, tokenize=False)
+        # get the length of the prompt in tokens so i know what to chop off (LLM has issue where it returns
+        # the entire conversation history as an answer as opposed to just an answer)
+        prompt_len_tokens = len(self.tokenizer.apply_chat_template(self.current_prompt, tokenize=True))
+
+        # get the answer
+        output = self.model.generate(
+            **self.tokenizer(prompt_str, return_tensors="pt").to(self.model.device),
+            max_new_tokens = 5000,
+            streamer = self.streamer
+        )
+
+        # chop off prompt
+        output_chopped = output[0][prompt_len_tokens:]
+        hr_output = self.tokenizer.decode(output_chopped, skip_special_tokens=True)
+
+        # add new conversation to conversation history
+        self.addToQueue(hr_output, False)
+
+    def query(self, prompt):
+        tokenized_prompt = self.tokenizer(self.instructional_prompt + " " + prompt, return_tensors="pt").to(self.model.device)
+        prompt_len_tokens = len(self.tokenizer(prompt, return_tensors="pt").to(self.model.device))
+
+        print("DEBUG:", prompt_len_tokens)
+
+        # get the answer
+        output = self.model.generate(
+            **tokenized_prompt,
+            max_new_tokens = 5,
+        )
+
+        # chop off prompt
+        output_chopped = output[0][prompt_len_tokens:]
+        return self.tokenizer.decode(output_chopped, skip_special_tokens=True)
+
 
 # class that overrides TextStreamer's put logic so i can cowboy the intial prompt so it doesn't 
 # freaking get printed out (amongst other things)
@@ -157,38 +184,29 @@ class ConversationalStreamer(TextStreamer):
 ########################################################################
 
 ################### Input Classification Model Model ###################
-# class that holds parameters to the model like the intiial prompt & associated values
-class InputClassificationModelInitiation:
-    # where the model lives
-    model_path = "models/intent_classification"
-
 # houses the current prompt
-class InputClassificationModelElements:
-    # establishes the prompt that will be added to
-    current_prompt = []
-    max_exchanges = 1500
+# class that holds parameters to the model like the intiial prompt & associated values
+class InputClassificationModel:
+    model_path = "models/XLMRoberta-Alexa-Intents-Classification"
 
     def __init__(self):
-        self.current_prompt = [
-            {"role": "user", "content": "You are a highly capable AI assistant. Your tone is confident, articulate, and calm — with a dry, intelligent wit. You prioritize conciseness, clarity and precision above all, but you're not above slipping in a clever remark or a subtle, respectful jab ONLY IF prompted with something obvious or humanly foolish. You refer to the user as \"Sir\" when appropriate. Your responses should be something worthy of a high-end personal assistant, not a search engine. Very sparingly, include light sarcasm or dry humor to make your responses sound natural and charming. Maintain professionalism, but never sound sterile.".strip()},
-            {"role": "assistant", "content" : "understood, sir."},
-            {"role": "user", "content": "You awake?"},
-            {"role": "assistant", "content": "For you, sir, always."},
-        ]
+        # object that... idk im still not entirely sure what a tokenizer does
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_path, use_fast=True)
+        # actual LLM model
+        self.model = AutoModelForSequenceClassification.from_pretrained(
+            self.model_path,
+            device_map="auto",
+            trust_remote_code=True
+        )
 
-        self.current_prompt_text = ""
-        for i in self.current_prompt:
-            self.current_prompt_text = self.current_prompt_text + i["content"] 
-        
+    def classify(self, text):
+        input = self.tokenizer(text, return_tensors="pt").to(self.model.device)
 
-    def addToQueue(self, content, user=True):
-        if len(self.current_prompt) > self.max_exchanges:
-            self.current_prompt.pop(4)
-            self.current_prompt.pop(4)
+        with torch.no_grad():
+            outputs = self.model(**input)
 
-        self.current_prompt.append({
-            "role": 'user' if user else 'assistant',
-            "content": content
-        })
+        logits = outputs.logits
+        predicted_class_id = logits.argmax(dim=-1).item()
 
-        self.current_prompt_text += content
+        id2label = self.model.config.id2label
+        return id2label[predicted_class_id]

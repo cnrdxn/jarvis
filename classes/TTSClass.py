@@ -18,7 +18,7 @@ class TTS:
         self.worker_thread = threading.Thread(target=self._process_queue) # start up another thread that launches the 
                                                                           # function "_process_queue" that processes 
                                                                           # the queue
-        # self.worker_thread.daemon = True # if the whole program is killed, die too
+        self.worker_thread.daemon = True # if the whole program is killed, die too
         self.worker_thread.start()
 
     def play_test_audio(self):
