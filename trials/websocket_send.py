@@ -2,7 +2,7 @@ import asyncio
 from websockets import connect
 
 async def chat():
-    async with connect('10.0.0.233') as websocket:
+    async with connect('ws://10.0.0.233:8001') as websocket:
         while True:
             message = input("nope: ")
             await websocket.send(message)
