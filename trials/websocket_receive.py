@@ -6,10 +6,10 @@ async def handler(websocket):
         message = await websocket.recv()
         print(message)
 
-async def main():
+async def server_func():
     async with serve(handler, "", 8001) as server:
         await server.serve_forever()
 
 if __name__ == "__main__":
     print("theoretically im running...")
-    asyncio.run(main())
+    asyncio.run(server_func())
