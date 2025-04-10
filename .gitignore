@@ -1,4 +1,8 @@
+# Server
 models/
 butlerenv/
 packages/
 classes/conf.conf
+
+# Raspberry Pi
+tinyguy-butlerenv/
