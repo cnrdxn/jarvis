@@ -5,6 +5,8 @@ async def handler(websocket):
     while True:
         message = await websocket.recv()
         print(message)
+        message_back = input("whaddya wanna say back: ")
+        await websocket.send(message_back)
 
 async def server_func():
     async with serve(handler, "", 8001) as server:
