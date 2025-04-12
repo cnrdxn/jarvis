@@ -23,15 +23,24 @@ class TTS:
         self.worker_thread.daemon = True # if the whole program is killed, die too
         self.worker_thread.start()
 
+        self.websocket = None
+
+    async def establish_websocket(self):
+        self.websocket = await connect('ws://10.0.0.169:8001')
+        print("[DEBUG]: connected to websocket")
+
+    async def close_websocket(self):
+        if self.websocket is not None:
+            await self.websocket.close()
+            print("[DEBUG]: WebSocket closed cleanly.")
+
     async def stream_to_speaker(self, audio_stream):
         async with connect('ws://10.0.0.169:8001') as websocket:
-            while True:
-                for chunk in audio_stream:
-                    if not chunk:
-                        print("wtf")
-                        break
-                    await websocket.send(chunk)
-                await websocket.send("END")
+            for chunk in audio_stream:
+                if not chunk:
+                    break
+                await websocket.send(chunk)
+            await websocket.send("END")
 
     def play_specified_audio(self, text_to_speak: str):
         self.queue.put(text_to_speak)

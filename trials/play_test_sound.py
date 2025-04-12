@@ -1,13 +1,17 @@
 # from TTSFuncs import TTS
 from classes.TTSClass import TTS
+import asyncio
 
-tts_client = TTS()
-print("established the client")
-tts_client.play_specified_audio("meep")
-# print(f"this is me doing other logic: {1+1}")
-# tts_client.play_specified_audio("I take it back, i made a mistake.")
-# print(f"this is me doing other logic: {2+1}")
-# tts_client.play_specified_audio("it actually departs from Heathrow.")
-tts_client.wait_until_done()
-print("done")
+async def main():
+    tts_client = TTS()
+    await tts_client.establish_websocket()
+    print("established the client")
+    tts_client.play_specified_audio("meep")
+    tts_client.wait_until_done()
+    print("done")
+    while True:
+        continue
+    await tts_client.close_websocket()
+
+asyncio.run(main())
 # tts_client.play_test_audio()
