@@ -25,7 +25,6 @@ class TTS:
 
     async def stream_to_speaker(self, audio_stream):
         async with connect('ws://10.0.0.169:8001') as websocket:
-            print("Connected to WebSocket!")
             while True:
                 for chunk in audio_stream:
                     if not chunk:

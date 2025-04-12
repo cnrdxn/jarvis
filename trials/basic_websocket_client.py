@@ -5,8 +5,9 @@ async def handler(websocket):
     while True:
         audio = await websocket.recv()
         if audio == "END":
-            break
-        print("i received a thing")
+            print("received end, but staying alive")
+            continue
+        print("receive", end=" ")
 
 async def server_func():
     async with serve(handler, "", 8001, ping_interval=5, ping_timeout=30) as server:
