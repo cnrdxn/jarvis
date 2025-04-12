@@ -4,6 +4,8 @@ from websockets.asyncio.server import serve
 async def handler(websocket):
     while True:
         audio = await websocket.recv()
+        if audio == "END":
+            break
         print("i received a thing")
 
 async def server_func():
