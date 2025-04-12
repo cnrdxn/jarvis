@@ -51,6 +51,7 @@ class TTS:
                 model_id = "eleven_flash_v2_5"
             )
             stream(audio_stream)
+            print("technically im done")
             self.queue.task_done()
 
     def wait_until_done(self):
