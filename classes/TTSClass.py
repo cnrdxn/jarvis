@@ -35,12 +35,11 @@ class TTS:
             print("[DEBUG]: WebSocket closed cleanly.")
 
     async def stream_to_speaker(self, audio_stream):
-        async with connect('ws://10.0.0.169:8001') as websocket:
-            for chunk in audio_stream:
-                if not chunk:
-                    break
-                await websocket.send(chunk)
-            await websocket.send("END")
+        for chunk in audio_stream:
+            if not chunk:
+                break
+            await self.websocket.send(chunk)
+        await self.websocket.send("END")
 
     def play_specified_audio(self, text_to_speak: str):
         self.queue.put(text_to_speak)
