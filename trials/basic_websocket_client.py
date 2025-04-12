@@ -3,10 +3,8 @@ from websockets.asyncio.server import serve
 
 async def handler(websocket):
     while True:
-        message = await websocket.recv()
-        print(message)
-        message_back = input("whaddya wanna say back: ")
-        await websocket.send(message_back)
+        audio = await websocket.recv()
+        print("i received a thing")
 
 async def server_func():
     async with serve(handler, "", 8001, ping_interval=5, ping_timeout=30) as server:
