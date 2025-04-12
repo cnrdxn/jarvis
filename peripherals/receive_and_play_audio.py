@@ -2,8 +2,9 @@ import asyncio
 from websockets.asyncio.server import serve
 
 async def handler(websocket):
-    while True:
-        audio = await websocket.recv()
+
+    # same thing as a "while True: .recv()" but more graceful
+    async for audio in websocket:
         if audio == "END":
             print("received end, but staying alive")
             continue
