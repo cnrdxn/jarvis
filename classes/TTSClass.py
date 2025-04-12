@@ -47,7 +47,7 @@ class TTS:
                 model_id = "eleven_flash_v2_5"
             )
             # stream(audio_stream)
-            stream_to_speaker(audio_stream)
+            asyncio.run(self.stream_to_speaker(audio_stream))
             print("technically im done")
             self.queue.task_done()
 
