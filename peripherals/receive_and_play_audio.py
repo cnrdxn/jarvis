@@ -5,7 +5,7 @@ import numpy as np
 import io
 from websockets.asyncio.server import serve
 
-SAMPLE_RATE = 22050
+SAMPLE_RATE = 24000
 CHANNELS = 1
 MIN_BUFFER_SIZE = 5000
 
