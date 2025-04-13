@@ -36,16 +36,8 @@ class TTS_Peripheral:
             print(text, end="")
 
     async def server_func(self):
-        async with serve(self.handler, "", 8001, ping_interval=5, ping_timeout=30) as self.server:
+        async with serve(self.handler, "", 8001) as self.server:
             await self.server.serve_forever()
-
-    def start_server(self):
-        self.server_task = asyncio.create_task(self.server_func())
-        print("theoretically its listening...")
-
-    def stop_server(self):
-        if self.server_task:
-            self.server_task.cancel()
 
     
     ### TTS (Elevenlabs) Stuff

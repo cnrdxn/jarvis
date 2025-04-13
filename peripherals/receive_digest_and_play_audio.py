@@ -4,7 +4,7 @@ import asyncio
 
 async def main():
     tts_client = TTS_Peripheral()
-    tts_client.start_server()
+    await tts_client.server_func()
 
 asyncio.run(main())
 # tts_client.play_test_audio()
