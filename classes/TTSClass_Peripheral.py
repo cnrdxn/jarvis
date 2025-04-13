@@ -41,6 +41,7 @@ class TTS_Peripheral:
 
     def start_server(self):
         self.server_task = asyncio.create_task(self.server_func())
+        print("theoretically its listening...")
 
     def stop_server(self):
         if self.server_task:
