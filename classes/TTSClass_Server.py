@@ -20,5 +20,4 @@ class TTS_Server:
             print("[DEBUG]: WebSocket closed cleanly.")
 
     async def stream_to_speaker(self, sentence):
-        print("sending!")
         await self.websocket.send(sentence)
