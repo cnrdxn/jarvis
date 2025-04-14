@@ -30,7 +30,8 @@ class TTS_Peripheral:
     async def handler(self, websocket):
         # same thing as a "while True: .recv()" but more graceful
         async for text in websocket:
-            print(text, end="")
+            # print(text, end="")
+            self.queue.put(text)
 
     async def server_func(self, port, periph_id):
         async with serve(self.handler, "", port) as self.server:
@@ -46,7 +47,7 @@ class TTS_Peripheral:
         while True:
             current_text = self.queue.get()
             if current_text is None:
-                break # apparently allows clean shutdown
+                break # allows clean shutdown
             # stream the audio
             audio_stream = self.client.text_to_speech.convert_as_stream(
                 text = current_text,
