@@ -35,7 +35,7 @@ class TTS_Peripheral:
     async def handler(self, websocket):
         # same thing as a "while True: .recv()" but more graceful
         async for text in websocket:
-            peripheral_print("received:", text)
+            peripheral_print(self, f"received: {text}")
             if text.strip() == "__END_OF_TRANSMISSION__":
                 peripheral_print(self, "received END")
                 self.wait_until_done()
