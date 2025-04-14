@@ -37,7 +37,7 @@ class TTS_Peripheral:
         async for text in websocket:
             peripheral_print("received:", text)
             if text.strip() == "__END_OF_TRANSMISSION__":
-                peripheral_print("received END")
+                peripheral_print(self, "received END")
                 self.wait_until_done()
                 continue
             # print(text, end="")
@@ -45,7 +45,7 @@ class TTS_Peripheral:
 
     async def server_func(self, periph_id, port):
         async with serve(self.handler, "", port) as self.server:
-            peripheral_print(f"server running on port {port} and on peripheral {periph_id}...")
+            peripheral_print(self, f"server running on port {port} and on peripheral {periph_id}...")
             await self.server.serve_forever()
 
     
