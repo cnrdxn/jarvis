@@ -1,5 +1,5 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, utils
-from classes.ModelsClass import ConversationalModel, InputClassificationModel
+from classes.ModelsClass_Websockets import ConversationalModel, InputClassificationModel
 import logging
 from time import perf_counter
 

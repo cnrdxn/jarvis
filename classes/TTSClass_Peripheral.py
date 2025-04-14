@@ -31,6 +31,10 @@ class TTS_Peripheral:
         # same thing as a "while True: .recv()" but more graceful
         async for text in websocket:
             print("received")
+            if text.strip() == "__END_OF_TRANSMISSION__":
+                print("received END")
+                self.wait_until_done()
+                continue
             # print(text, end="")
             self.queue.put(text)
 
@@ -73,6 +77,7 @@ class TTS_Peripheral:
         )
 
         stream(audio_stream)
+
     def wait_until_done(self):
         self.queue.join()
 

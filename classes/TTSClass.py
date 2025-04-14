@@ -25,22 +25,6 @@ class TTS:
 
         self.websocket = None
 
-    async def establish_websocket(self):
-        self.websocket = await connect('ws://10.0.0.169:8001')
-        print("[DEBUG]: connected to websocket")
-
-    async def close_websocket(self):
-        if self.websocket is not None:
-            await self.websocket.close()
-            print("[DEBUG]: WebSocket closed cleanly.")
-
-    async def stream_to_speaker(self, audio_stream):
-        for chunk in audio_stream:
-            if not chunk:
-                break
-            await self.websocket.send(chunk)
-        await self.websocket.send("END")
-
     def play_specified_audio(self, text_to_speak: str):
         self.queue.put(text_to_speak)
 
@@ -55,9 +39,7 @@ class TTS:
                 voice_id = self.voice,
                 model_id = "eleven_flash_v2_5"
             )
-            # stream(audio_stream)
-            asyncio.run(self.stream_to_speaker(audio_stream))
-            print("technically im done")
+            stream(audio_stream)
             self.queue.task_done()
 
     def play_test_audio(self):
