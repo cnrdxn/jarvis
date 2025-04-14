@@ -37,7 +37,7 @@ class TTS_Peripheral:
 
     async def server_func(self, port, periph_id):
         async with serve(self.handler, "", port) as self.server:
-            print(f"server running on port ${port} and on peripheral ${periph_id}...")
+            print(f"server running on port {port} and on peripheral {periph_id}...")
             await self.server.serve_forever()
 
     
