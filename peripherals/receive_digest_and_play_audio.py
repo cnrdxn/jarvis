@@ -6,7 +6,7 @@ async def main():
     id = "0001"
     port = 8001
 
-    tts_client = TTS_Peripheral()
+    tts_client = TTS_Peripheral(id=id, port=port)
     await tts_client.server_func(periph_id=id, port=port)
 
 asyncio.run(main())
