@@ -7,8 +7,13 @@ from websockets.asyncio.server import serve
 
 from classes.Config import Config
 
+def peripheral_print(peripheral: "TTS_Peripheral", text):
+    print(f"[DEBUG (peripheral #{peripheral.id}, port #{peripheral.port}): {text}")
+
 class TTS_Peripheral:
-    def __init__(self) -> None:
+    def __init__(self, id, port) -> None:
+        self.id = id
+        self.port = port
         # elevenlabs stuff
         self.client = ElevenLabs(
             api_key=Config().get_key("API_KEYS", "eleven_labs_tts"),
@@ -30,17 +35,17 @@ class TTS_Peripheral:
     async def handler(self, websocket):
         # same thing as a "while True: .recv()" but more graceful
         async for text in websocket:
-            print("received")
+            peripheral_print("received:", text)
             if text.strip() == "__END_OF_TRANSMISSION__":
-                print("received END")
+                peripheral_print("received END")
                 self.wait_until_done()
                 continue
             # print(text, end="")
             self.queue.put(text)
 
-    async def server_func(self, port, periph_id):
+    async def server_func(self, periph_id, port):
         async with serve(self.handler, "", port) as self.server:
-            print(f"server running on port {port} and on peripheral {periph_id}...")
+            peripheral_print(f"server running on port {port} and on peripheral {periph_id}...")
             await self.server.serve_forever()
 
     
@@ -51,7 +56,6 @@ class TTS_Peripheral:
     def _process_queue(self):
         while True:
             current_text = self.queue.get()
-            print("reading")
             if current_text is None:
                 break # allows clean shutdown
             # stream the audio
