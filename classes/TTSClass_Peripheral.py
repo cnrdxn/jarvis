@@ -30,9 +30,6 @@ class TTS_Peripheral:
     async def handler(self, websocket):
         # same thing as a "while True: .recv()" but more graceful
         async for text in websocket:
-            if text == "END":
-                print("received end, but staying alive")
-                continue
             print(text, end="")
 
     async def server_func(self, port, periph_id):
