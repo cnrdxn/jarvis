@@ -9,9 +9,11 @@ from classes.Config import Config
 class TTS_Server:
     def __init__(self) -> None:
         self.websocket = None
+        self.speaker_ip = Config().get_key("PERIPHERALS_CONFIG", "speaker_ip")
+        print(self.speaker_ip)
 
     async def establish_websocket(self):
-        self.websocket = await connect('ws://10.0.0.169:8001')
+        self.websocket = await connect(f"ws://{self.speaker_ip}:8001")
         print("[DEBUG]: connected to websocket")
 
     async def close_websocket(self):
