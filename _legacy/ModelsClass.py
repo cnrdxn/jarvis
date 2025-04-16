@@ -1,7 +1,6 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer, AutoModelForSequenceClassification
-from classes.TTSClass_Server import TTS_Server
+from classes.TTSClass import TTS
 import torch
-import asyncio
 
 import logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -46,12 +45,6 @@ class ConversationalModel:
             self.current_prompt_text = self.current_prompt_text + i["content"] 
 
         self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
-
-    async def await_peripheral_connection(self):
-        await self.streamer.tts_client.try_connecting_to_speaker()
-
-    async def close_peripheral_connection(self):
-        await self.streamer.tts_client.close_websocket()
 
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
@@ -118,15 +111,7 @@ class ConversationalStreamer(TextStreamer):
         self.next_tokens_are_prompt = True
         self.current_speakable_chunk = ""
 
-        self.tts_client = TTS_Server()
-
-        self.loop = asyncio.get_event_loop()
-
-    async def await_peripheral_connection(self):
-        await self.tts_client.establish_websocket()
-
-    async def close_peripheral_connection(self):
-        await self.tts_client.close_websocket()
+        self.tts_client = TTS()
 
     def contains_punctuation(self, text: str):
         return any(char in SPLIT_PUNCTUATION for char in text)
@@ -171,12 +156,7 @@ class ConversationalStreamer(TextStreamer):
             # this will be send to API) and reset the sentence
             if self.contains_punctuation(printable_text):
                 self.on_finalized_text(self.current_speakable_chunk)
-
-                # self.tts_client.play_specified_audio(self.current_speakable_chunk)
-                asyncio.run_coroutine_threadsafe(
-                    self.tts_client.stream_to_speaker(self.current_speakable_chunk),
-                    self.loop
-                )
+                self.tts_client.play_specified_audio(self.current_speakable_chunk)
                 self.current_speakable_chunk = ""
 
     def end(self):
@@ -195,17 +175,11 @@ class ConversationalStreamer(TextStreamer):
         self.current_speakable_chunk += printable_text
         # print it (again, will be hijacked)
         self.on_finalized_text(self.current_speakable_chunk)
-        # self.tts_client.play_specified_audio(self.current_speakable_chunk)
-        asyncio.run_coroutine_threadsafe(
-            self.tts_client.stream_to_speaker(self.current_speakable_chunk),
-            self.loop
-        )
-        asyncio.run_coroutine_threadsafe(
-            self.tts_client.stream_to_speaker("__END_OF_TRANSMISSION__"),
-            self.loop
-        )
+        self.tts_client.play_specified_audio(self.current_speakable_chunk)
         # reset it so it won't be passed later
         self.current_speakable_chunk = ""
+        # wait on the tts
+        self.tts_client.wait_until_done()
 
 ########################################################################
 
