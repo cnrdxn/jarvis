@@ -48,7 +48,7 @@ class ConversationalModel:
         self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
 
     async def await_peripheral_connection(self):
-        await self.streamer.tts_client.establish_websocket()
+        await self.streamer.tts_client.try_connecting_to_speaker()
 
     async def close_peripheral_connection(self):
         await self.streamer.tts_client.close_websocket()

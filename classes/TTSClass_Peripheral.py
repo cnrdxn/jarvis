@@ -44,7 +44,7 @@ class TTS_Peripheral:
             self.queue.put(text)
 
     async def server_func(self, periph_id, port):
-        async with serve(self.handler, "", port) as self.server:
+        async with serve(self.handler, "", port, ping_interval=30, ping_timeout=10) as self.server:
             peripheral_print(self, f"server running on port {port} and on peripheral {periph_id}...")
             await self.server.serve_forever()
 
