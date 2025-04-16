@@ -48,10 +48,13 @@ class ConversationalModel:
         self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
 
     async def await_peripheral_connection(self):
-        await self.streamer.tts_client.try_connecting_to_speaker()
+        await self.streamer.tts_client.establish_all_websockets()
+
+    # async def ping_peripheral_connection(self):
+    #     return await self.streamer.tts_client.ping_websocket()
 
     async def close_peripheral_connection(self):
-        await self.streamer.tts_client.close_websocket()
+        await self.streamer.tts_client.close_all_websockets()
 
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
@@ -174,7 +177,7 @@ class ConversationalStreamer(TextStreamer):
 
                 # self.tts_client.play_specified_audio(self.current_speakable_chunk)
                 asyncio.run_coroutine_threadsafe(
-                    self.tts_client.stream_to_speaker(self.current_speakable_chunk),
+                    self.tts_client.stream_to_speaker(sentence=self.current_speakable_chunk, zone_name="kitchen"),
                     self.loop
                 )
                 self.current_speakable_chunk = ""
@@ -197,11 +200,11 @@ class ConversationalStreamer(TextStreamer):
         self.on_finalized_text(self.current_speakable_chunk)
         # self.tts_client.play_specified_audio(self.current_speakable_chunk)
         asyncio.run_coroutine_threadsafe(
-            self.tts_client.stream_to_speaker(self.current_speakable_chunk),
+            self.tts_client.stream_to_speaker(sentence=self.current_speakable_chunk, zone_name="kitchen"),
             self.loop
         )
         asyncio.run_coroutine_threadsafe(
-            self.tts_client.stream_to_speaker("__END_OF_TRANSMISSION__"),
+            self.tts_client.stream_to_speaker(sentence="__END_OF_TRANSMISSION__", zone_name="kitchen"),
             self.loop
         )
         # reset it so it won't be passed later

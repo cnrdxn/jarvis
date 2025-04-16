@@ -4,22 +4,32 @@ from elevenlabs import ElevenLabs, stream
 import random
 from websockets import connect, ConnectionClosedError
 import asyncio
+from enum import Enum
 
 from classes.Config import Config
 
-class TTS_Server:
-    def __init__(self) -> None:
+class Peripheral:
+    def __init__(self, name, ip, port):
+        self.ip = ip
+        self.name = name
+        self.port = port
         self.websocket = None
-        self.speaker_ip = Config().get_key("PERIPHERALS_CONFIG", "speaker_ip")
-        print(self.speaker_ip)
 
     async def establish_websocket(self):
         self.websocket = await connect(
-            f"ws://{self.speaker_ip}:8001",
+            f"ws://{self.ip}:{self.port}",
             ping_interval=45,
             ping_timeout=15
         )
-        print("[DEBUG]: connected to websocket")
+        print(f"[DEBUG]: connected to websocket for zone {self.name}")
+
+    async def ping_websocket(self):
+        try:
+            pong_waiter = await self.websocket.ping()
+            await asyncio.wait_for(pong_waiter, timeout = 2)
+            return True
+        except Exception:
+            return False
 
     async def try_connecting_to_speaker(self):
         wait = 1
@@ -37,12 +47,47 @@ class TTS_Server:
             await asyncio.sleep(wait)
             wait = min(wait * 2, 60)  # cap backoff at 60s
 
-        print("[ERROR]: attempted 5 reconnects, perhaps speaker is down?")
+        raise ConnectionError(f"could not connect to speaker at {self.speaker_ip}")
 
     async def close_websocket(self):
         if self.websocket is not None:
             await self.websocket.close()
             print("[DEBUG]: WebSocket closed cleanly.")
 
-    async def stream_to_speaker(self, sentence):
-        await self.websocket.send(sentence)
+class Zones(Enum):
+    KITCHEN = Peripheral(ip="10.0.0.98", name="kitchen", port=8001)
+    # BEDROOM = Peripheral("bedroom", "10.0.0.99", 8001)
+    # OFFICE = Peripheral("office", "10.0.0.100", 8001)
+    # LIVING_ROOM = Peripheral("living_room", "10.0.0.101", 8001)
+
+def get_peripheral_by_name(name: str):
+        try:
+            return Zones[name.upper()].value
+        except KeyError:
+            raise ValueError(f"No peripheral found for name: {name}")
+
+class TTS_Server:
+    def __init__(self) -> None:
+        pass
+
+    async def establish_all_websockets(self):
+        for zone_id in Zones:
+            await zone_id.value.establish_websocket()
+
+    async def close_all_websockets(self):
+        for zone_id in Zones:
+            await zone_id.value.close_websocket()
+
+    async def stream_to_speaker(self, zone_name, sentence):
+        targeted_zone = get_peripheral_by_name(zone_name)
+
+        if await targeted_zone.ping_websocket():
+            await targeted_zone.websocket.send(sentence)
+        else:
+            try:
+                await targeted_zone.try_connecting_to_zone()
+            except Exception as e:
+                raise
+
+    # async def health_check(self):
+    #     for i in self.speakers:
