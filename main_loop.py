@@ -17,7 +17,7 @@ async def async_input(prompt: str) -> str:
 # where the magic happens
 async def main():
     conversational_model = ConversationalModel()
-    await conversational_model.await_peripheral_connection()
+    await conversational_model.await_all_zone_connections()
 
     # game loop:
     while True:
@@ -25,6 +25,7 @@ async def main():
         print()
         user_input = await async_input("what can I help you with: ")
         conversational_model.ask(user_input)
+        await conversational_model.zone_health_check()
 
     await conversational_model.close_peripheral_connection()
     # query = input("query: ")

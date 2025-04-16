@@ -8,12 +8,17 @@ from enum import Enum
 
 from classes.Config import Config
 
+class Status(Enum):
+    DOWN = False
+    UP = True
+
 class Peripheral:
     def __init__(self, name, ip, port):
         self.ip = ip
         self.name = name
         self.port = port
         self.websocket = None
+        self.status = Status.DOWN
 
     async def establish_websocket(self):
         self.websocket = await connect(
@@ -31,11 +36,12 @@ class Peripheral:
         except Exception:
             return False
 
-    async def try_connecting_to_speaker(self):
+    async def try_connecting_to_zone(self):
         wait = 1
-        for i in range(5):
+        for i in range(4):
             try:
                 await self.establish_websocket()
+                self.status = Status.UP
                 return
 
             except ConnectionClosedError as e:
@@ -47,7 +53,7 @@ class Peripheral:
             await asyncio.sleep(wait)
             wait = min(wait * 2, 60)  # cap backoff at 60s
 
-        raise ConnectionError(f"could not connect to speaker at {self.speaker_ip}")
+        raise ConnectionError(f"could not connect to zone \"{self.name}\" at {self.ip}")
 
     async def close_websocket(self):
         if self.websocket is not None:
@@ -70,24 +76,35 @@ class TTS_Server:
     def __init__(self) -> None:
         pass
 
-    async def establish_all_websockets(self):
+    async def establish_all_zone_connections(self):
         for zone_id in Zones:
-            await zone_id.value.establish_websocket()
+            try:
+                await zone_id.value.try_connecting_to_zone()
+            except Exception as e:
+                print(f"ERROR: {e}. Perhaps speaker is offline?")
 
-    async def close_all_websockets(self):
+    async def health_check(self):
+        for zone_id in Zones:
+            zone = zone_id.value
+            try:
+                await zone.try_connecting_to_zone()
+                zone.status = Status.UP
+                print(f"[INFO]: zone \"{zone.name}\" at {zone.ip} connected!")
+            except Exception as e:
+                print(f"ERROR: {e}. Perhaps speaker is offline?")
+                zone.status = Status.DOWN
+
+    async def close_all_zone_connections(self):
         for zone_id in Zones:
             await zone_id.value.close_websocket()
 
     async def stream_to_speaker(self, zone_name, sentence):
         targeted_zone = get_peripheral_by_name(zone_name)
-
-        if await targeted_zone.ping_websocket():
+        if targeted_zone.status:
             await targeted_zone.websocket.send(sentence)
-        else:
-            try:
-                await targeted_zone.try_connecting_to_zone()
-            except Exception as e:
-                raise
 
     # async def health_check(self):
-    #     for i in self.speakers:
+    #     for zone_id in Zones:
+    #         try:
+    #             await zone_id.value.ping_websocket
+            

@@ -47,14 +47,14 @@ class ConversationalModel:
 
         self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
 
-    async def await_peripheral_connection(self):
-        await self.streamer.tts_client.establish_all_websockets()
+    async def await_all_zone_connections(self):
+        await self.streamer.tts_client.establish_all_zone_connections()
 
-    # async def ping_peripheral_connection(self):
-    #     return await self.streamer.tts_client.ping_websocket()
+    async def zone_health_check(self):
+        await self.streamer.tts_client.health_check()
 
-    async def close_peripheral_connection(self):
-        await self.streamer.tts_client.close_all_websockets()
+    async def await_close_all_zone_connections(self):
+        await self.streamer.tts_client.close_all_zone_connections()
 
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
@@ -68,6 +68,7 @@ class ConversationalModel:
 
         self.current_prompt_text += content
 
+    # THIS CANNOT BE AWAITED
     def ask(self, text):
         self.addToQueue(text)
         # take input and add to conversation queue, so the LLM understands it as a previous conversation
