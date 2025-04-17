@@ -8,7 +8,7 @@ from websockets.asyncio.server import serve
 from classes.Config import Config
 
 def peripheral_print(peripheral: "TTS_Peripheral", text):
-    print(f"[DEBUG (peripheral #{peripheral.id}, port #{peripheral.port}): {text}")
+    print(f"[DEBUG (peripheral #{peripheral.id}, port #{peripheral.port}): {text}", flush=True)
 
 class TTS_Peripheral:
     def __init__(self, id, port) -> None:
