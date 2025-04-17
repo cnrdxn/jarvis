@@ -86,6 +86,8 @@ class TTS_Server:
     async def health_check(self):
         for zone_id in Zones:
             zone = zone_id.value
+            if zone.status == Status.DOWN:
+                print("NIGHTMARE NIGHTMARE NIGHTMARE")
             try:
                 await zone.try_connecting_to_zone()
                 zone.status = Status.UP

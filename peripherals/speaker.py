@@ -4,6 +4,21 @@ import asyncio
 from classes.Config import Config
 
 async def main():
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
+    print("IM HEREEEEEEEEEEEE")
     id = Config().get_key("DEVICE_CONFIGS", "device_id")
     port = Config().get_key("DEVICE_CONFIGS", "device_port")
 
