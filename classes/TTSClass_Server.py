@@ -24,7 +24,7 @@ class Peripheral:
         self.websocket = await connect(
             f"ws://{self.ip}:{self.port}",
             ping_interval=45,
-            ping_timeout=15
+            ping_timeout=50
         )
         print(f"[DEBUG]: connected to websocket for zone {self.name}")
 
@@ -73,8 +73,39 @@ def get_peripheral_by_name(name: str):
             raise ValueError(f"No peripheral found for name: {name}")
 
 class TTS_Server:
-    def __init__(self) -> None:
-        pass
+    def __init__(self, loop=None) -> None:
+        self.loop = loop or asyncio.new_event_loop()
+        self.speaker_queue = asyncio.Queue()
+
+        # Start a thread to run the loop
+        self.thread = threading.Thread(target=self._start_loop, daemon=True)
+        self.thread.start()
+
+        # Schedule the dispatcher on that loop
+        asyncio.run_coroutine_threadsafe(
+            self.speaker_dispatcher(),
+            self.loop
+        )
+
+    def _start_loop(self):
+        asyncio.set_event_loop(self.loop)
+        self.loop.run_forever()
+
+    async def speaker_dispatcher(self):
+        while True:
+            zone_name, sentence = await self.speaker_queue.get()
+            try:
+                await self.stream_to_speaker(zone_name, sentence)
+            except Exception as e:
+                print(f"[TTS DISPATCH ERROR]: {e}")
+            finally:
+                self.speaker_queue.task_done()
+
+    def enqueue_speech(self, zone_name, sentence):
+        asyncio.run_coroutine_threadsafe(
+            self.speaker_queue.put((zone_name, sentence)),
+            self.loop
+        )
 
     async def establish_all_zone_connections(self):
         for zone_id in Zones:
@@ -104,9 +135,3 @@ class TTS_Server:
         targeted_zone = get_peripheral_by_name(zone_name)
         if targeted_zone.status:
             await targeted_zone.websocket.send(sentence)
-
-    # async def health_check(self):
-    #     for zone_id in Zones:
-    #         try:
-    #             await zone_id.value.ping_websocket
-            
