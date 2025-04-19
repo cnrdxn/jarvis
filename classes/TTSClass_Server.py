@@ -1,12 +1,7 @@
 import threading
-import queue
-from elevenlabs import ElevenLabs, stream
-import random
 from websockets import connect, ConnectionClosedError
 import asyncio
 from enum import Enum
-
-from classes.Config import Config
 
 class Status(Enum):
     DOWN = False
@@ -37,8 +32,7 @@ class Peripheral:
             return False
 
     async def try_connecting_to_zone(self):
-        wait = 1
-        for i in range(4):
+        for i in range(40):
             try:
                 await self.establish_websocket()
                 self.status = Status.UP
@@ -49,9 +43,8 @@ class Peripheral:
             except Exception as e:
                 print(f"[ERROR]: {e}")
 
-            print(f"[INFO]: Reconnecting in {wait:.2f}s...")
-            await asyncio.sleep(wait)
-            wait = min(wait * 2, 60)  # cap backoff at 60s
+            print(f"[INFO]: Reconnecting in {0.5:.2f}s...")
+            await asyncio.sleep(0.5)
 
         raise ConnectionError(f"could not connect to zone \"{self.name}\" at {self.ip}")
 
@@ -74,19 +67,25 @@ def get_peripheral_by_name(name: str):
 
 class TTS_Server:
     def __init__(self, loop=None) -> None:
+        # there exist these asyncio "loops" throughout the program. my guess is that they exist to 
+        # allow for asyncronous programming since a computer can't actually do multiple things at once.
+        # so, this establishes a deterministic loop we can attach things to like the queue of things to 
+        # pass to the TTS_Client class
         self.loop = loop or asyncio.new_event_loop()
+        # an async queue that we'll give sentences to
         self.speaker_queue = asyncio.Queue()
 
-        # Start a thread to run the loop
+        # giving the queue its own thread so it can operate entirely seperately from the rest of the program
         self.thread = threading.Thread(target=self._start_loop, daemon=True)
         self.thread.start()
 
-        # Schedule the dispatcher on that loop
+        # running the constant dispatcher on said loop so it does it's own thing
         asyncio.run_coroutine_threadsafe(
             self.speaker_dispatcher(),
             self.loop
         )
 
+    # sets the loop for this portion of the async code (?), and runs it forever i guess
     def _start_loop(self):
         asyncio.set_event_loop(self.loop)
         self.loop.run_forever()

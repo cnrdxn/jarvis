@@ -23,9 +23,9 @@ async def main():
     while True:
         print()
         print()
+        await conversational_model.zone_health_check()
         user_input = await async_input("what can I help you with: ")
         conversational_model.ask(user_input)
-        await conversational_model.zone_health_check()
 
     await conversational_model.close_peripheral_connection()
     # query = input("query: ")

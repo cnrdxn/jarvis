@@ -176,11 +176,6 @@ class ConversationalStreamer(TextStreamer):
             if self.contains_punctuation(printable_text):
                 self.on_finalized_text(self.current_speakable_chunk)
 
-                # self.tts_client.play_specified_audio(self.current_speakable_chunk)
-                # asyncio.run_coroutine_threadsafe(
-                #     self.tts_client.stream_to_speaker(sentence=self.current_speakable_chunk, zone_name="kitchen"),
-                #     self.loop
-                # )
                 self.tts_client.enqueue_speech(sentence=self.current_speakable_chunk, zone_name="kitchen")
                 self.current_speakable_chunk = ""
 
@@ -200,16 +195,7 @@ class ConversationalStreamer(TextStreamer):
         self.current_speakable_chunk += printable_text
         # print it (again, will be hijacked)
         self.on_finalized_text(self.current_speakable_chunk)
-        # self.tts_client.play_specified_audio(self.current_speakable_chunk)
-        # asyncio.run_coroutine_threadsafe(
-        #     self.tts_client.stream_to_speaker(sentence=self.current_speakable_chunk, zone_name="kitchen"),
-        #     self.loop
-        # )
         self.tts_client.enqueue_speech(sentence=self.current_speakable_chunk, zone_name="kitchen")
-        # asyncio.run_coroutine_threadsafe(
-        #     self.tts_client.stream_to_speaker(sentence="__END_OF_TRANSMISSION__", zone_name="kitchen"),
-        #     self.loop
-        # )
         self.tts_client.enqueue_speech(sentence="__END_OF_TRANSMISSION__", zone_name="kitchen")
 
         # reset it so it won't be passed later
