@@ -1,6 +1,7 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer, AutoModelForSequenceClassification
-from classes.TTSClass import TTS
+from classes.TTSClass_Server import TTS_Server
 import torch
+import asyncio
 
 import logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -46,6 +47,15 @@ class ConversationalModel:
 
         self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
 
+    async def await_all_zone_connections(self):
+        await self.streamer.tts_client.establish_all_zone_connections()
+
+    async def zone_health_check(self):
+        await self.streamer.tts_client.health_check()
+
+    async def await_close_all_zone_connections(self):
+        await self.streamer.tts_client.close_all_zone_connections()
+
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
             self.current_prompt.pop(4)
@@ -58,6 +68,7 @@ class ConversationalModel:
 
         self.current_prompt_text += content
 
+    # THIS CANNOT BE AWAITED
     def ask(self, text):
         self.addToQueue(text)
         # take input and add to conversation queue, so the LLM understands it as a previous conversation
@@ -111,7 +122,15 @@ class ConversationalStreamer(TextStreamer):
         self.next_tokens_are_prompt = True
         self.current_speakable_chunk = ""
 
-        self.tts_client = TTS()
+        self.tts_client = TTS_Server()
+
+        self.loop = asyncio.get_event_loop()
+
+    async def await_peripheral_connection(self):
+        await self.tts_client.establish_websocket()
+
+    async def close_peripheral_connection(self):
+        await self.tts_client.close_websocket()
 
     def contains_punctuation(self, text: str):
         return any(char in SPLIT_PUNCTUATION for char in text)
@@ -156,7 +175,8 @@ class ConversationalStreamer(TextStreamer):
             # this will be send to API) and reset the sentence
             if self.contains_punctuation(printable_text):
                 self.on_finalized_text(self.current_speakable_chunk)
-                self.tts_client.play_specified_audio(self.current_speakable_chunk)
+
+                self.tts_client.enqueue_speech(sentence=self.current_speakable_chunk, zone_name="kitchen")
                 self.current_speakable_chunk = ""
 
     def end(self):
@@ -175,11 +195,11 @@ class ConversationalStreamer(TextStreamer):
         self.current_speakable_chunk += printable_text
         # print it (again, will be hijacked)
         self.on_finalized_text(self.current_speakable_chunk)
-        self.tts_client.play_specified_audio(self.current_speakable_chunk)
+        self.tts_client.enqueue_speech(sentence=self.current_speakable_chunk, zone_name="kitchen")
+        self.tts_client.enqueue_speech(sentence="__END_OF_TRANSMISSION__", zone_name="kitchen")
+
         # reset it so it won't be passed later
         self.current_speakable_chunk = ""
-        # wait on the tts
-        self.tts_client.wait_until_done()
 
 ########################################################################
 
