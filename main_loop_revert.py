@@ -17,7 +17,7 @@ async def async_input(prompt: str) -> str:
 # where the magic happens
 async def main():
     conversational_model = ConversationalModel()
-    conversational_model.ask("are you awake?")
+    conversational_model.ask("Greet me")
 
     # game loop:
     while True:

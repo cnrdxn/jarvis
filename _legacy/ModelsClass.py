@@ -1,5 +1,6 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, utils, TextStreamer, AutoModelForSequenceClassification
-from classes.TTSClass_Server import TTS_Server
+# from classes.TTSClass_Server import TTS_Server
+from TTSClass_Server import TTS_Server
 import torch
 import asyncio
 

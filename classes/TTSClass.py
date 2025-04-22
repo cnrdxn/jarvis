@@ -10,8 +10,15 @@ class TTS:
         self.client = ElevenLabs(
             api_key=Config().get_key("API_KEYS", "eleven_labs_tts"),
         )
-        self.voice = "VnNRYEyl9g1juG8dmsX6" # jarvis
-        self.model_id = "eleven_flash_v2_5" # speedy (cheaper)
+        self.voice = "ZsPLactLKd7ycBwaFfCJ" # jarvis
+        self.voice_settings = {
+            "speed": 0.90,
+            "stability": 0.64,
+            "similarity_boost": 0.58,
+            "use_speaker_boost": True,
+        }
+        # self.model_id = "eleven_flash_v2_5" # speedy (cheaper)
+        self.model_id = "eleven_multilingual_v2" # good for jarvis
 
         # async stuff (so i can constantly throw stuff at the API)
         self.queue = queue.Queue() # queue of stuff to speak (will be strings)
