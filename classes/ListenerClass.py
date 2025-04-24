@@ -30,10 +30,21 @@ class Listener:
         )
         self.on_detect_function = on_detect_function
 
+    async def listener_loop(self):
+        # call the function. on completion of the function, wait 10 
+        # seconds for an input. if none is given, wipe the go back 
+        # history and return to to listening.
+        # if given, dive right into the same conversation.
+        pass
+
     async def listen(self):
         loop = asyncio.get_running_loop()
+        printed = False
 
         while True:
+            if not printed:
+                print("Listening...")
+                printed = True
             # read in one frame of audio in a background thread
             pcm_bytes = await loop.run_in_executor(
                 None,
@@ -54,6 +65,7 @@ class Listener:
                 await self.on_detect_function()
                 print()
                 print()
+                printed = False
     
     # im like 99% sure this is never gonna get hit
     def cleanup(self):
