@@ -29,13 +29,18 @@ class ConversationalModel:
         # that are sentences as opposed to just words (so TTS sounds smooth), pass to TTS, etc
         self.streamer = ConversationalStreamer(self.tokenizer, skip_promt = True, skip_special_tokens = True)
 
+        # made it a seperate file so I can edit it easily
+        self.input_prompt = ''.join(open("artifacts/initial_prompt.txt").readlines()).replace("\n", "")
+
         # establish the number of tokens per exchange we can have before deciding to wipe the queue
         self.max_exchanges = 1500
         self.current_prompt = [
-            {"role": "user", "content": "You are a highly capable AI assistant. Your tone is confident, articulate, and calm — with a dry, intelligent wit. You prioritize conciseness, clarity and precision above all, but you're not above slipping in a clever remark or a subtle, respectful jab ONLY IF prompted with something obvious or humanly foolish. You refer to the user as \"Sir\" when appropriate. Your responses should be something worthy of a high-end personal assistant, not a search engine. Very sparingly, include light sarcasm or dry humor to make your responses sound natural and charming. Maintain professionalism, but never sound sterile.".strip()},
+            {"role": "user", "content": self.input_prompt.strip()},
             {"role": "assistant", "content" : "understood, sir."},
             {"role": "user", "content": "You awake?"},
             {"role": "assistant", "content": "For you, sir, always."},
+            {"role": "user", "content": "Are you ready to get to work?"},
+            {"role": "assistant", "content": "I have indeed been intialized, sir. I'm online and ready."},
         ]
 
         # since the nature of the model requires a feed of the prompt each time, this builds the prompt that can then get fed into the 
