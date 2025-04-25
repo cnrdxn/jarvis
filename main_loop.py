@@ -1,9 +1,9 @@
 from transformers import utils
 from classes.ModelsClass import ConversationalModel
 from classes.ListenerClass import Listener
+from classes.STTClass import STT
 import logging
 import asyncio
-import time
 
 # logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -11,9 +11,6 @@ logging.getLogger("transformers").setLevel(logging.WARNING)
 logging.getLogger("ENV").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 utils.logging.set_verbosity_error()
-
-# object definition
-
 
 # since everything's async, need special input function
 async def async_input(prompt: str) -> str:
@@ -26,7 +23,10 @@ async def ask_model(model):
     model.ask(user_input)
 
 async def converse(model, timeout=2):
+    # initial call of model (since calling converse the first time, obviously you wanna talk)
     await ask_model(model)
+
+    # waiting for audio (will be replaced later with actually waiting for audio)
     while True:
         try:
             await asyncio.wait_for(async_input("Audio? "), timeout=timeout)
