@@ -7,7 +7,7 @@ import pyudev
 
 
 class Listener:
-    def __init__(self, on_detect_function) -> None:
+    def __init__(self, on_detect_function, pid, vid) -> None:
         # the actual thing that listens
         self.handler = pvporcupine.create(
             access_key=Config().get_key("API_KEYS", "pico_labs"),
@@ -16,6 +16,10 @@ class Listener:
 
         # the actual audio stream object
         self.audio = pyaudio.PyAudio()
+
+        # find the index and print
+        self.device_index = self._find_input_device(pid, vid)
+        print(f"[LISTENER] found device index at {self.device_index}")
 
         # for i in range(self.audio.get_device_count()):
         #     info = self.audio.get_device_info_by_index(i)
@@ -27,7 +31,7 @@ class Listener:
             channels=1,
             rate=self.handler.sample_rate,
             input=True,
-            input_device_index=self._find_input_device("328f", "1930"),
+            input_device_index=self.device_index,
             frames_per_buffer=self.handler.frame_length
         )
         self.on_detect_function = on_detect_function

@@ -39,7 +39,7 @@ async def converse(model, timeout=2):
 async def main():
     conversational_model = ConversationalModel()
     conversational_model.ask("Greet me")
-    listener = Listener(on_detect_function=lambda: converse(conversational_model))
+    listener = Listener(pid="328f", vid="1930", on_detect_function=lambda: converse(conversational_model))
 
     # game loop:
     try:
