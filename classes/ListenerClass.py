@@ -4,8 +4,6 @@ import pyaudio
 import asyncio
 import pyudev
 
-
-
 class Listener:
     def __init__(self, on_detect_function, pid, vid) -> None:
         # the actual thing that listens
