@@ -16,6 +16,9 @@ def merge_texts(prev_text, new_text, max_overlap=5):
     
     return prev_text + " " + new_text
 
+def prep_text_for_addition(text):
+    return text.replace(".", "").replace("  ", " ")
+
 class STT:
     def __init__(self, device_index, model_size="medium"):
         self.device_index = device_index
@@ -30,9 +33,9 @@ class STT:
         self.vad = webrtcvad.Vad(2) # aggressiveness (higher = stricter)
         self.last_transcribe_time = time.time()
         self.last_actual_speech_time = time.time()
-        self.time_without_actual_speech = 0.5
+        self.time_without_actual_speech = 0.8
         self.actually_spoke = False
-        self.transcribe_interval = 3  # seconds between partial transcriptions
+        self.transcribe_interval = 5  # seconds between partial transcriptions
 
         # New for overlap support
         self.last_audio_tail = None
@@ -79,7 +82,7 @@ class STT:
                                 self.entire_buffer.append(text)
 
                     print("[STT] Assuming sentence is done")
-                    return ''.join(self.entire_buffer)
+                    return prep_text_for_addition(''.join(self.entire_buffer))
                 else:
                     print(f"nah: {time.time() - self.last_actual_speech_time} and {len(self.buffer)}")
 
