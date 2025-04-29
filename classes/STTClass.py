@@ -31,8 +31,8 @@ class STT:
         self.last_transcribe_time = time.time()
         self.last_actual_speech_time = time.time()
         self.time_without_actual_speech = 0.5
-        self.heard_audio = False
-        self.transcribe_interval = 2  # seconds between partial transcriptions
+        self.actually_spoke = False
+        self.transcribe_interval = 3  # seconds between partial transcriptions
 
         # New for overlap support
         self.last_audio_tail = None
@@ -65,7 +65,7 @@ class STT:
         print("STT listening...")
         with stream:
             while True:
-                if time.time() - self.last_actual_speech_time > self.time_without_actual_speech:
+                if time.time() - self.last_actual_speech_time > self.time_without_actual_speech and self.actually_spoke:
                     if self.buffer:
                         audio = np.concatenate(self.buffer) # build all the audio
                         self.buffer.clear()
@@ -101,8 +101,6 @@ class STT:
                         else:
                             print(f"[STT PARTIAL (but doesn't count)] {text}")
                     self.last_transcribe_time = time.time()
-                else:
-                    print("why not though")
 
     def _callback(self, indata, frames, time_info, status):
         audio = indata[:, 0].tobytes()
@@ -117,6 +115,7 @@ class STT:
 
             if self.vad.is_speech(frame, sample_rate=self.sample_rate):
                 self.last_actual_speech_time = time.time()
+                self.actually_spoke = True
                 self.buffer.append(np.frombuffer(frame, dtype=np.int16).astype(np.float32) / 32768)
             else:
                 # Optional: could buffer a little silence to smooth things out
