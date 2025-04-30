@@ -37,24 +37,25 @@ class STT:
         self.actually_spoke = False
         self.transcribe_interval = 5  # seconds between partial transcriptions
 
+        # conversation functionality
+        self.end_conversation_time_seconds = 5
+
         # New for overlap support
         self.last_audio_tail = None
         self.overlap_duration = 0.1  # seconds to overlap
 
-
-
-    async def listen(self):
+    # this carries over to next interaction, which we don't want
+    def initiate_values(self):
+        self.buffer = []
+        self.entire_buffer = []
+        self.last_transcribe_time = time.time()
+        self.last_actual_speech_time = time.time()
+        self.actually_spoke = False
+        self.end_conversation_time = time.time()
+    
+    async def receive(self):
         loop = asyncio.get_event_loop()
-
-        # check to see if anythings connected at all
-        try:
-            device_info = sd.query_devices(self.device_index)
-            if device_info['max_input_channels'] < 1:
-                print(f"[STT] Error: Device index {self.device_index} is not an input device.")
-                return
-        except Exception as e:
-            print(f"[STT] Error querying device index {self.device_index}: {e}")
-            return
+        self.initiate_values()
 
         stream = sd.InputStream(
             samplerate=self.sample_rate,
@@ -65,10 +66,13 @@ class STT:
             callback=self._callback
         )
 
-        print("STT listening...")
+        print("[STT] STT listening...")
         with stream:
             while True:
-                if time.time() - self.last_actual_speech_time > self.time_without_actual_speech and self.actually_spoke:
+                if time.time() - self.last_actual_speech_time > self.end_conversation_time_seconds and not self.actually_spoke:
+                    print("[STT] No actual speech detected. Returning empty response.")
+                    return ""
+                elif time.time() - self.last_actual_speech_time > self.time_without_actual_speech and self.actually_spoke:
                     if self.buffer:
                         audio = np.concatenate(self.buffer) # build all the audio
                         self.buffer.clear()
@@ -84,7 +88,7 @@ class STT:
                     print("[STT] Assuming sentence is done")
                     return prep_text_for_addition(''.join(self.entire_buffer))
                 else:
-                    print(f"nah: {time.time() - self.last_actual_speech_time} and {len(self.buffer)}")
+                    print(f"[STT] waiting for speech because: {time.time() - self.last_actual_speech_time} and {len(self.buffer)}")
 
                 await asyncio.sleep(0.1)
 
@@ -143,5 +147,5 @@ class STT:
         return audio
 
     def _transcribe(self, audio):
-        segments, _ = self.model.transcribe(audio, language="en", condition_on_previous_text=False, beam_size=5)
+        segments, _ = self.model.transcribe(audio, language="en", condition_on_previous_text=False, beam_size=4)
         return " ".join([seg.text for seg in segments])

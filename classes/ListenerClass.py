@@ -68,7 +68,7 @@ class Listener:
 
         while True:
             if not printed:
-                print("Listening...")
+                print("[LISTENER] Listening...")
                 printed = True
             # read in one frame of audio in a background thread
             pcm_bytes = await loop.run_in_executor(
@@ -86,8 +86,23 @@ class Listener:
             ]
 
             if self.handler.process(pcm) >= 0:
-                print("[DEBUG] Heard wake word!")
+                print("[LISTENER] Heard wake word!")
+
+                # stop and close mic stream to release the device
+                self.stream.stop_stream()
+                self.stream.close()
+
                 await self.on_detect_function()
+
+                # re-open the stream after transcription
+                self.stream = self.audio.open(
+                    format=pyaudio.paInt16,
+                    channels=1,
+                    rate=self.handler.sample_rate,
+                    input=True,
+                    input_device_index=self.device_index,
+                    frames_per_buffer=self.handler.frame_length
+                )
                 print()
                 print()
                 printed = False
