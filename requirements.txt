@@ -17,6 +17,8 @@ filelock==3.18.0
 fire==0.7.0
 frozenlist==1.5.0
 fsspec==2024.12.0
+# do not freak out if it complains it can't find auto-gptq. it needs gptq-model, which it pulls from
+# here. just run pip3 install -e . from here
 gptqmodel @ file:///home/cnrdxn/projects/butler/GPTQModel
 h11==0.14.0
 hf_transfer==0.1.9

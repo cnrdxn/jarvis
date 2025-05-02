@@ -71,12 +71,14 @@ class ConversationalModel:
         # the entire conversation history as an answer as opposed to just an answer)
         prompt_len_tokens = len(self.tokenizer.apply_chat_template(self.current_prompt, tokenize=True))
 
+        print("[JARVIS OUTPUT]: ", end='')
         # get the answer
         output = self.model.generate(
             **self.tokenizer(prompt_str, return_tensors="pt").to(self.model.device),
             max_new_tokens = 5000,
             streamer = self.streamer
         )
+        print()
 
         # chop off prompt
         output_chopped = output[0][prompt_len_tokens:]
@@ -89,7 +91,7 @@ class ConversationalModel:
         tokenized_prompt = self.tokenizer(self.instructional_prompt + " " + prompt, return_tensors="pt").to(self.model.device)
         prompt_len_tokens = len(self.tokenizer(prompt, return_tensors="pt").to(self.model.device))
 
-        print("DEBUG:", prompt_len_tokens)
+        print("[JARVIS DEBUG]:", prompt_len_tokens)
 
         # get the answer
         output = self.model.generate(
