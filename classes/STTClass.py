@@ -30,7 +30,7 @@ class STT:
         self.buffer = []
         self.entire_buffer = []
         self.model = WhisperModel(model_size, compute_type="float16", device="cuda")
-        self.vad = webrtcvad.Vad(2) # aggressiveness (higher = stricter)
+        self.vad = webrtcvad.Vad(3) # aggressiveness (higher = stricter)
         self.last_transcribe_time = time.time()
         self.last_actual_speech_time = time.time()
         self.time_without_actual_speech = 0.8
