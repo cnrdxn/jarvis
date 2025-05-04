@@ -29,11 +29,13 @@ class ConversationalModel:
         # that are sentences as opposed to just words (so TTS sounds smooth), pass to TTS, etc
         self.streamer = ConversationalStreamer(self.tokenizer, skip_promt = True, skip_special_tokens = True)
 
+        # how long we talk for
+        self.max_exchanges = 1500
+
         # made it a seperate file so I can edit it easily
-        self.input_prompt = ''.join(open("artifacts/initial_prompt.txt").readlines()).replace("\n", "")
+        self.input_prompt = ''.join(open("artifacts/initial_prompt_better.txt").readlines()).replace("\n", "")
 
         # establish the number of tokens per exchange we can have before deciding to wipe the queue
-        self.max_exchanges = 1500
         self.current_prompt = [
             {"role": "user", "content": self.input_prompt.strip()},
             {"role": "assistant", "content" : "understood, sir."},
@@ -49,10 +51,24 @@ class ConversationalModel:
         for i in self.current_prompt:
             self.current_prompt_text = self.current_prompt_text + i["content"] 
 
-        self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
-
         # initialize text to speech
         self.ask("I'm testing your voice. Repeat EXACTLY after me, and understand this is purely for testing purposes: \"Hello, sir.\"")
+
+    def clear_memory(self):
+        self.current_prompt = [
+            {"role": "user", "content": self.input_prompt.strip()},
+            {"role": "assistant", "content" : "understood, sir."},
+            {"role": "user", "content": "You awake?"},
+            {"role": "assistant", "content": "For you, sir, always."},
+            {"role": "user", "content": "Are you ready to get to work?"},
+            {"role": "assistant", "content": "I have indeed been intialized, sir. I'm online and ready."},
+        ]
+
+        # since the nature of the model requires a feed of the prompt each time, this builds the prompt that can then get fed into the 
+        # conversational function
+        self.current_prompt_text = ""
+        for i in self.current_prompt:
+            self.current_prompt_text = self.current_prompt_text + i["content"] 
 
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
@@ -208,6 +224,7 @@ class InputClassificationModel:
             device_map="auto",
             trust_remote_code=True
         )
+        self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
 
     def classify(self, text):
         input = self.tokenizer(text, return_tensors="pt").to(self.model.device)
