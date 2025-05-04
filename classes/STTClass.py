@@ -38,7 +38,7 @@ class STT:
         self.transcribe_interval = 5  # seconds between partial transcriptions
 
         # conversation functionality
-        self.end_conversation_time_seconds = 5
+        self.end_conversation_time_seconds = 3
 
         # New for overlap support
         self.last_audio_tail = None

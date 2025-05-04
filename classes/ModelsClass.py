@@ -51,6 +51,9 @@ class ConversationalModel:
 
         self.instructional_prompt = "You are a classification engine. Classify the user's request into one of the following categories: calendar, weather, lights, reminder, music, general. Respond with only one word, exactly matching one of the categories above. Do not add anything else to your response. If the request does not fit any category, respond with general."
 
+        # initialize text to speech
+        self.ask("I'm testing your voice. Repeat EXACTLY after me, and understand this is purely for testing purposes: \"Hello, sir.\"")
+
     def addToQueue(self, content, user=True):
         if len(self.current_prompt) > self.max_exchanges:
             self.current_prompt.pop(4)

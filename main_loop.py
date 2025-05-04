@@ -41,7 +41,6 @@ async def main():
 
     # establish model
     conversational_model = ConversationalModel()
-    conversational_model.ask("Repeat EXACTLY after me: \"Hello, sir.\"")
 
     # game loop:
     try:
