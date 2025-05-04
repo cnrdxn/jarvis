@@ -47,7 +47,7 @@ async def input_builder(websocket):
 
 # serves
 async def server_func(port):
-    async with serve(input_builder, "", port, ping_interval=30, ping_timeout=60) as server:
+    async with serve(input_builder, "", port, ping_interval=None, ping_timeout=None) as server:
         print(f"[SERVER]: server running on port {port}...") 
         await server.serve_forever()
 

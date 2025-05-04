@@ -19,7 +19,7 @@ utils.logging.set_verbosity_error()
 async def async_input(prompt: str) -> str:
     return await asyncio.to_thread(input, prompt)
 
-async def wait_for_done(websocket):
+async def wait_for_done(websocket, client_name):
     async for message in websocket:
         print(f"[CLIENT \"{client_name}\"]: received {message} from server after transmission")
         try:
@@ -30,22 +30,42 @@ async def wait_for_done(websocket):
             print("[CLIENT \"{client_name}\"]: received a non expected value, erroring out")
             raise e
 
-async def wait_for_and_send_input(port, client_name):
+async def wait_for_done_or_timeout(websocket, client_name, timeout_seconds=300):
+    # create two tasks: one that waits for wait_for_done, the other that wait's for a timeout
+    # see which one finishes first
+    done_task = asyncio.create_task(wait_for_done(websocket, client_name))
+    timeout_task = asyncio.create_task(asyncio.sleep(300))
+
+    # Wait for first one to complete
+    done, _ = await asyncio.wait(
+        [done_task, timeout_task],
+        return_when=asyncio.FIRST_COMPLETED
+    )
+
+    # if jarvis didn't ping back in 5 minutes, either he is taking a looooooong time to talk or there's an error
+    if timeout_task in done:
+        raise TimeoutError(f"[CLIENT \"{client_name}\"] did not recieve ping back from model for 5 minutes. Assuming connection is dead.")
+
+    timeout_task.cancel()
+    return 
+
+async def wait_for_and_send_input(port, client_name, stt):
     uri = f"ws://localhost:{port}"
-    async with websockets.connect(uri) as websocket:
+    async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
+        user_input = await stt.receive()
+        await websocket.send(user_input)
+        await websocket.send("__END_OF_TRANSMISSION__")
+        await wait_for_done_or_timeout(websocket, client_name)
+
+        # waiting for audio via listen_for_follow_up, which will ping receive when hearing audio
         while True:
-            user_input = await async_input("Say something to Jarvis: ")
+            user_input = await stt.receive()
+            if not user_input:
+                print("[CONVERSE] No more input. Ending conversation.")
+                break
             await websocket.send(user_input)
             await websocket.send("__END_OF_TRANSMISSION__")
-
-            # create two tasks: one that waits for wait_for_done, the other that wait's for a timeout
-            # see which one finishes first: if it's the receiver, then everything's fine, if its the timeout,
-            # that's an error
-            tasks = [asyncio.create_task(wait_for_done(websocket)), asyncio.create_task(asyncio.sleep(300))]
-            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-            if tasks[1] in done:
-                raise TimeoutError(f"[CLIENT \"{client_name}\"] did not receive ping back from model for 5 minutes. Assuming connection is dead.")
-            tasks[1].cancel()
+            await wait_for_done_or_timeout(websocket, client_name)
 
 # where the magic happens
 async def main():
@@ -64,12 +84,8 @@ async def main():
 
     # establish auditory things
     stt = STT(device_index=0, model_size="base")  # Adjust device index if needed
-    listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: wait_for_and_send_input(port, client_name))
+    listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
     stt.device_index = listener.device_index
-
-    # establish model
-    conversational_model = ConversationalModel()
-    conversational_model.ask("Repeat EXACTLY after me: \"Hello, sir.\"")
 
     # game loop:
     try:
@@ -79,15 +95,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
-parser = argparse.ArgumentParser()
-parser.add_argument("--port", type=int, required=True)
-parser.add_argument("--client-name", type=str, required=True)
-parser.add_argument("--pid", type=str, required=True)
-parser.add_argument("--vid", type=str, required=True)
-args = parser.parse_args()
-
-port = args.port
-client_name = args.client_name
-pid = args.pid
-vid = args.vid
