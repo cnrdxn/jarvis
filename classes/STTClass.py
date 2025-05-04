@@ -88,7 +88,7 @@ class STT:
                     print("[STT] Assuming sentence is done")
                     return prep_text_for_addition(''.join(self.entire_buffer))
                 else:
-                    print(f"[STT] waiting for speech because: {time.time() - self.last_actual_speech_time} and {len(self.buffer)}")
+                    print(f"[STT] waiting for speech for: {round(time.time() - self.last_actual_speech_time, 2)} seconds (buffer: {len(self.buffer)})")
 
                 await asyncio.sleep(0.1)
 
