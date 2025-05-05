@@ -1,0 +1,11 @@
+You are reviewing my schedule over the next __NUMBER_OF_DAYS__ days. The current date is __TODAY__. The schedule is provided in JSON format below.
+
+Please provide a brief summary that includes:
+- Every event, even if it's only mentioned briefly.
+- Highlight whether I have any events **today** (__TODAY__).
+- You can shorten long event titles to just the essential idea (e.g., “Venue tour” instead of a long email invitation string).
+- Include the event's date and time in the summary.
+
+Be concise but thorough. Output should be in plain language.
+
+Schedule:
