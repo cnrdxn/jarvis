@@ -104,12 +104,17 @@ def build_calendar_input_n_days(num_days):
     cal = Calendar()
     outlook = cal.get_events_for_n_days(num_days)
 
+    # build the prompt to feed
     today_str = datetime.now().strftime("%A, %B %d")
+    prompt_location = "artifacts/calendar_summarizer_n_days_more_casual.txt"
     sub_prompt = (
-        ''.join(open("artifacts/calendar_summarizer_n_days.txt").readlines())
+        ''.join(open(prompt_location).readlines())
         .replace("__TODAY__", today_str)
         .replace("__NUMBER_OF_DAYS__", str(num_days))
     )
+    if not sub_prompt or len(sub_prompt) == 0:
+        raise ValueError(f"{prompt_location} not found or malformatted")
+
     final_prompt = sub_prompt + "\n" + outlook
     final_prompt = final_prompt.replace(":00", "")
     print(f"[CLIENT \"{client_name}\"]'s calendar prompt: {final_prompt}")

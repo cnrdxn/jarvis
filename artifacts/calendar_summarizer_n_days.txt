@@ -1,13 +1,14 @@
 You are reviewing my schedule over the next __NUMBER_OF_DAYS__ days. The current date is __TODAY__. The schedule is provided in JSON format below.
 
-Please provide a brief summary that includes:
+Please provide a very brief summary that includes:
 - Every event, even if it's only mentioned briefly.
 - Highlight whether I have any events **today** (__TODAY__).
 - You can shorten long event titles to just the essential idea (e.g., “Venue tour” instead of a long email invitation string).
 - When summarizing events, if the start and end times are different, say them using the word ‘to’, like ‘9 AM to 10 AM’. Do not skip or pause silently.
 - Include the event's date and time in the summary.
 - Start the summary by mentioning how many days you're summarizing.
+- Do not read out full addresses in the summary. Just a mention of where the address is will do. 
 
-Be concise but thorough. Output should be in plain language.
+Be concise but thorough. Output should be in plain language, as I cannot see the output, only hear it, so no need for lists or anything of the sort.
 
 Schedule:
