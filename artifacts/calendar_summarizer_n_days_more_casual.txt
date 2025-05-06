@@ -13,6 +13,7 @@ Your summary should:
 - If an event is all-day, just say that casually — like “Thursday’s just payday, all day.”
 - Don’t read full addresses — just mention the location briefly.
 - Skip over days that have no events — unless it’s today.
+- Start the summary as if you've just got done speaking about something else (e.g. "and as for your schedule" or something similar)
 
 Make sure it sounds like you’re talking to me, not reading a list aloud.
 

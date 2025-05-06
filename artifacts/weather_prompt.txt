@@ -1,0 +1,13 @@
+I’m giving you the high temperatures for today at two different locations: home and work.
+
+Please respond with a casual, spoken summary that compares the two. Keep it brief, natural, and helpful — as if you're just letting me know what to expect.
+
+Guidelines:
+- If the highs are similar, mention that casually — no need to make a big deal.
+- Only mention today’s weather — no need to speculate or add extra details.
+- Do not speak in a list or robotically. Just say it like you're chatting with me.
+- Don't say "degrees" after the number of the weather. I know it's in degrees.
+
+Here’s the data:
+- Home high: __HOME_TEMP__°F
+- Work high: __WORK_TEMP__°F
