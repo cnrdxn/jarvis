@@ -97,9 +97,6 @@ async def send_manual_input_with_mandatory_followup(stt, user_input):
             print("[CONVERSE] No more input. Ending conversation.")
             return False
 
-        else:
-            print("wooooooooooooooooooo")
-        
         await websocket.send(user_input + " and do NOT ask a follow up clarification or question or anything.")
         await websocket.send("__END_OF_TRANSMISSION__")
         await wait_for_done_or_timeout(websocket)
