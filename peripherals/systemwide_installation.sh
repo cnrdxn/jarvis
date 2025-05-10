@@ -42,3 +42,6 @@ git clone git@github.com:cnrdxn/house-butler.git
 cd ~/projects/house-butler
 python3 -m venv butlerenv
 pip3 install -r peripherals/requirements_speaker.txt
+
+# apt get fun times
+sudo apt install libportaudio2 libportaudiocpp0 portaudio19-dev
