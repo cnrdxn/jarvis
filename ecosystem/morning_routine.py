@@ -166,7 +166,7 @@ async def main():
     await send_manual_input("Let me know you're reviewing my schedule and checking the weather, and that you'll be back with a rundown.")
     
     weather_input = weather.build_weather_input_today(client_name=client_name)
-    calendar_input = cal.build_calendar_input_n_days(1, client_name=client_name)
+    calendar_input = cal.build_calendar_input_n_days(7, client_name=client_name)
     await send_manual_input_with_followup(stt, weather_input + "\n\n" + calendar_input + "\n\n ensure you talk about both the weather and schedule in your response.")
 
 

@@ -86,8 +86,6 @@ class ConversationalModel:
     def ask(self, text):
         self.addToQueue(text)
 
-        pretty_print_chat_history(self.current_prompt)
-
         print("[JARVIS OUTPUT]: ", end='')
         # Call GPT-4o with streaming
         stream = self.openai_client.chat.completions.create(
