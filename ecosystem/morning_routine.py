@@ -156,13 +156,6 @@ async def main():
     cal = Calendar()
     weather = Weather()
 
-    # # game loop:
-    # try:
-    #     await listener.listen()
-    # finally:
-    #     listener.cleanup()
-    # build_calendar_input_n_days(14)
-
     today_str = datetime.now().strftime("%A, %B %d")
     wakeup_prompt_location = "artifacts/wake_up_prompt.txt"
     wakeup_prompt = ''.join(open(wakeup_prompt_location).readlines()).replace("__TODAY__", today_str)
