@@ -147,7 +147,7 @@ async def run_wakeup_sequence(stt, wakeup_prompt):
 # where the magic happens
 async def main():
     # establish auditory things
-    stt = STT(device_index=0, model_size="base")  # Adjust device index if needed
+    stt = STT(device_index=0)  # Adjust device index if needed
     listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: wait_for_and_send_heard_input(stt))
     stt.device_index = listener.device_index
     listener.cleanup() # end the listener's stream, since its currently hijacking the input

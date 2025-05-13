@@ -4,6 +4,7 @@ from faster_whisper import WhisperModel
 import webrtcvad
 import sounddevice as sd
 import time
+import socket
 
 def merge_texts(prev_text, new_text, max_overlap=5):
     prev_words = prev_text.strip().split()
@@ -19,7 +20,7 @@ def merge_texts(prev_text, new_text, max_overlap=5):
 def prep_text_for_addition(text):
     return text.replace(".", "").replace("  ", " ")
 
-class STT:
+class STTServer:
     def __init__(self, device_index, model_size="medium"):
         self.device_index = device_index
         self.sample_rate = 16000
@@ -44,6 +45,23 @@ class STT:
         self.last_audio_tail = None
         self.overlap_duration = 0.1  # seconds to overlap
 
+        # TCP shit
+        # establishes a socket on the port
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        # binds the socket to an address and a port
+        self.sock.bind(('0.0.0.0', 8765))
+        # says "listen (for one connection)"
+        self.sock.listen(1)
+
+        # TODO:
+        # 1. def im_listening(): start TCP server and wait
+        # 2. Pi: after wake word, TCP connect to server
+        # 3. Server prints "hey" on connect
+        # 4. THEN add streaming
+        # print("[STT] Waiting for audio connection...")
+        # self.conn, addr = sock.accept()
+        # print(f"[STT] Connected to {addr}")
+
     # this carries over to next interaction, which we don't want
     def initiate_values(self):
         self.buffer = []
@@ -52,6 +70,27 @@ class STT:
         self.last_actual_speech_time = time.time()
         self.actually_spoke = False
         self.end_conversation_time = time.time()
+
+    # TODO:
+    # 1. def im_listening(): start TCP server and wait
+    # 2. Pi: after wake word, TCP connect to server
+    # 3. Server prints "hey" on connect
+    # 4. THEN add streaming
+
+    # # start a TCP server
+    # def _tcp_audio_listener(self):
+    #     try:
+    #         while True:
+    #             data = conn.recv(self.block_size * 2)
+    #             if not data:
+    #                 break
+
+    #             frames = len(data) // 2
+    #             data_np = np.frombuffer(data, dtype=np.int16).reshape(-1, 1)
+    #             self._callback(data_np, frames, None, None)
+    #     finally:
+    #         conn.close()
+    #         sock.close()
     
     async def receive(self):
         loop = asyncio.get_event_loop()
