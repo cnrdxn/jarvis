@@ -1,8 +1,6 @@
 from transformers import utils
 from websockets import serve
-from classes.ModelsClass import ConversationalModel
-from classes.ListenerClass import Listener
-from classes.STTClass import STT
+from classes.ModelsClassOpenAI import ConversationalModel
 import logging
 import asyncio
 
@@ -22,7 +20,7 @@ async def memory_clear_worker():
     while True:
         try:
             # wait for event to be set OR timeout after 5 minutes
-            await asyncio.wait_for(memory_clear_event.wait(), timeout=300)
+            await asyncio.wait_for(memory_clear_event.wait(), timeout=1800)
             memory_clear_event.clear()  # reset event
         except asyncio.TimeoutError:
             conversational_model.clear_memory()
