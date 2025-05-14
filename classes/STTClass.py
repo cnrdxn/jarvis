@@ -4,6 +4,8 @@ from faster_whisper import WhisperModel
 import webrtcvad
 import sounddevice as sd
 import time
+from fuzzywuzzy import fuzz
+import string
 
 def merge_texts(prev_text, new_text, max_overlap=5):
     prev_words = prev_text.strip().split()
@@ -40,7 +42,9 @@ class STT:
         # conversation functionality
         self.end_conversation_time_seconds = 5
 
-        # New for overlap support
+        self.last_thing_said = ""
+
+        # new for overlap support
         self.last_audio_tail = None
         self.overlap_duration = 0.1  # seconds to overlap
 
@@ -52,7 +56,63 @@ class STT:
         self.last_actual_speech_time = time.time()
         self.actually_spoke = False
         self.end_conversation_time = time.time()
+        self.last_tts_time = time.time()
     
+    # checks for echos
+    def is_echo_or_hallucination(self, text, threshold=85):
+        translator = str.maketrans('', '', string.punctuation)
+        text_clean = text.lower().translate(translator).strip()
+        last_clean = self.last_thing_said.lower().translate(translator).strip()
+
+        # whisper hallucinates a shit ton, this checks for those
+        hallucinated_phrases = {
+            "thanks for watching",
+            "thank you for watching",
+            "subscribe for more",
+            "don't forget to like and subscribe",
+            "make sure to hit that like button",
+            "leave a comment below",
+            "smash that subscribe button",
+            "turn on notifications",
+            "click the bell icon",
+            "check out the link in the description",
+            "i'll see you in the next video",
+            "thanks for tuning in",
+            "see you in the next one",
+            "that's all for today",
+            "until next time",
+            "goodbye everyone",
+            "support the channel",
+            "like, comment, and subscribe",
+            "thanks again for watching",
+            "see you soon",
+            "take care",
+            "bye for now",
+            "appreciate you watching",
+            "remember to subscribe",
+        }
+
+        # shortcut: if text is fully in last_thing_said, immediately return True
+        if text_clean in last_clean:
+            print(f"[STT] ECHO DETECTED (substring match): '{text}' in '{self.last_thing_said}'")
+            return True
+
+        # sliding window fuzzy check
+        window_size = len(text_clean)
+        for i in range(0, len(last_clean) - window_size + 1):
+            window = last_clean[i:i + window_size]
+            similarity = fuzz.ratio(text_clean, window)
+            if similarity >= threshold:
+                print(f"[STT] ECHO DETECTED (similarity {similarity}%): '{text}' vs. '{window}'")
+                return True
+
+        if text_clean in hallucinated_phrases:
+            print(f"[STT] HALLUCINATION DETECTED: {text_clean}")
+            return True
+
+        print(f"[STT] NOT an echo or hallucination: '{text}' not found similar in '{self.last_thing_said}'")
+        return False
+
     async def receive(self):
         loop = asyncio.get_event_loop()
         self.initiate_values()
@@ -69,6 +129,10 @@ class STT:
         print("[STT] STT listening...")
         with stream:
             while True:
+                if time.time() - self.last_tts_time < 0.1:  # 500ms lockout
+                    print("[STT] Cooling down to avoid echo")
+                    await asyncio.sleep(0.05)
+                    continue
                 if time.time() - self.last_actual_speech_time > self.end_conversation_time_seconds and not self.actually_spoke:
                     print("[STT] No actual speech detected. Returning empty response.")
                     return ""
@@ -85,8 +149,15 @@ class STT:
                             else:
                                 self.entire_buffer.append(text)
 
-                    print("[STT] Assuming sentence is done")
-                    return prep_text_for_addition(''.join(self.entire_buffer))
+                    print(f"[STT] Assuming sentence is done")
+                    final_transmission = prep_text_for_addition(''.join(self.entire_buffer))
+                    print(f"[STT] Setting last thing said to: {final_transmission}")
+                    if self.is_echo(final_transmission):
+                        self.initiate_values()
+                        continue
+                    else:
+                        self.last_thing_said = final_transmission
+                        return final_transmission
                 else:
                     print(f"[STT] waiting for speech for: {round(time.time() - self.last_actual_speech_time, 2)} seconds (buffer: {len(self.buffer)})")
 
