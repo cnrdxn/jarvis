@@ -33,7 +33,7 @@ class ConversationalModel:
         self.max_exchanges = 1500
 
         # made it a seperate file so I can edit it easily
-        self.input_prompt = ''.join(open("artifacts/initial_prompt_better.txt").readlines()).replace("\n", " ")
+        self.input_prompt = ''.join(open("artifacts/initial_prompt_compartmentalized.txt").readlines()).replace("\n", " ")
 
         # establish the number of tokens per exchange we can have before deciding to wipe the queue
         self.current_prompt = [
