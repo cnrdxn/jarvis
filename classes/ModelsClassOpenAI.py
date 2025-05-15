@@ -26,7 +26,7 @@ class ConversationalModel:
         self.tts_client = TTS()
         self.loop = asyncio.get_event_loop()
 
-        self.model = "gpt-4o"
+        self.model = "gpt-4o-mini"
 
         self.openai_client = openai.OpenAI(api_key=Config().get_key("API_KEYS", "openapi"))
         # how long we talk for

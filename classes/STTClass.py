@@ -40,7 +40,7 @@ class STT:
         self.transcribe_interval = 5  # seconds between partial transcriptions
 
         # conversation functionality
-        self.end_conversation_time_seconds = 5
+        self.end_conversation_time_seconds = 2
 
         self.last_thing_said = ""
 
@@ -49,15 +49,16 @@ class STT:
         self.overlap_duration = 0.1  # seconds to overlap
 
     # this carries over to next interaction, which we don't want
-    def initiate_values(self):
+    def initiate_values(self, reset=False):
         self.buffer = []
         self.entire_buffer = []
         self.last_transcribe_time = time.time()
-        self.last_actual_speech_time = time.time()
         self.actually_spoke = False
-        self.end_conversation_time = time.time()
         self.last_tts_time = time.time()
-    
+
+        if not reset:
+            self.last_actual_speech_time = time.time()
+
     # checks for echos
     def is_echo_or_hallucination(self, text, threshold=85):
         translator = str.maketrans('', '', string.punctuation)
@@ -152,8 +153,8 @@ class STT:
                     print(f"[STT] Assuming sentence is done")
                     final_transmission = prep_text_for_addition(''.join(self.entire_buffer))
                     print(f"[STT] Setting last thing said to: {final_transmission}")
-                    if self.is_echo(final_transmission):
-                        self.initiate_values()
+                    if self.is_echo_or_hallucination(final_transmission):
+                        self.initiate_values(reset=True)
                         continue
                     else:
                         self.last_thing_said = final_transmission
