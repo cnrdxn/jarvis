@@ -31,4 +31,4 @@ def stream_audio_to_server(server_ip, server_port=8765, samplerate=16000, blocks
         sock.close()
         print("[PI] Connection closed.")
 
-stream_audio_to_server("192.168.0.21", "8765")
+stream_audio_to_server("192.168.0.21", 8765)
