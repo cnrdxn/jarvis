@@ -23,8 +23,7 @@ def prep_text_for_addition(text):
     return text.replace(".", "").replace("  ", " ")
 
 class STTServer:
-    def __init__(self, device_index, model_size="medium"):
-        self.device_index = device_index
+    def __init__(self, model_size="medium"):
         self.sample_rate = 16000
         self.chunk_duration = 0.03 # this is in seconds, 0.3 required by webrtcvad
         self.chunk_size = int(self.sample_rate * self.chunk_duration)
@@ -67,6 +66,16 @@ class STTServer:
 
         if not reset:
             self.last_actual_speech_time = time.time()
+
+    def listening(self):
+        print("listening...")
+        while True:
+            self.conn, self.addr = self.sock.accept()
+            data = self.conn.recv(1024)
+            if data:
+                print("bonk")
+            self.conn.close()
+
 
     # checks for echos
     def is_echo_or_hallucination(self, text, threshold=85):
@@ -132,7 +141,7 @@ class STTServer:
             channels=1,
             dtype="int16",
             blocksize=self.block_size, # how much audio before calling callback
-            device=self.device_index,
+            device=0,
             callback=self._callback
         )
 

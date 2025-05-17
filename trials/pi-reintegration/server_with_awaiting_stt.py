@@ -20,11 +20,9 @@ def handler_func():
 
 async def main():
     # establish auditory things
-    stt = STTServer(device_index=0) 
-    listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: handler_func(stt))
-    stt.device_index = listener.device_index
+    stt = STTServer() 
 
-    await stt.receive() 
+    stt.listening()
 
 if __name__ == "__main__":
     asyncio.run(main())
