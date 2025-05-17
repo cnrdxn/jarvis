@@ -69,12 +69,11 @@ class STTServer:
 
     def listening(self):
         print("listening...")
+        self.conn, self.addr = self.sock.accept()
         while True:
-            self.conn, self.addr = self.sock.accept()
             data = self.conn.recv(1024)
             if data:
                 print("bonk")
-            self.conn.close()
 
 
     # checks for echos
@@ -132,72 +131,81 @@ class STTServer:
         print(f"[STT] NOT an echo or hallucination: '{text}' not found similar in '{self.last_thing_said}'")
         return False
 
-    async def receive(self):
+    async def _receive_and_transcribe(self):
         loop = asyncio.get_event_loop()
         self.initiate_values()
 
-        stream = sd.InputStream(
-            samplerate=self.sample_rate,
-            channels=1,
-            dtype="int16",
-            blocksize=self.block_size, # how much audio before calling callback
-            device=0,
-            callback=self._callback
-        )
-
         print("[STT] STT listening...")
-        with stream:
-            while True:
-                if time.time() - self.last_tts_time < 0.1:  # 500ms lockout
-                    print("[STT] Cooling down to avoid echo")
-                    await asyncio.sleep(0.05)
-                    continue
-                if time.time() - self.last_actual_speech_time > self.end_conversation_time_seconds and not self.actually_spoke:
-                    print("[STT] No actual speech detected. Returning empty response.")
+
+        while True:
+            try:
+                # receive raw audio data asynchronously using a thread executor
+                data = await loop.run_in_executor(None, self.conn.recv, self.block_size * 2)
+                if not data:
+                    print("[STT] Connection closed by client.")
                     return ""
-                elif time.time() - self.last_actual_speech_time > self.time_without_actual_speech and self.actually_spoke:
-                    if self.buffer:
-                        audio = np.concatenate(self.buffer) # build all the audio
-                        self.buffer.clear()
-                        text = await loop.run_in_executor(None, self._transcribe, audio)
-                        if text.strip():
-                            print(f"[STT PARTIAL] {text}")
-                            if self.entire_buffer:
-                                merged = merge_texts(self.entire_buffer[-1], text)
-                                self.entire_buffer[-1] = merged
-                            else:
-                                self.entire_buffer.append(text)
 
-                    print(f"[STT] Assuming sentence is done")
-                    final_transmission = prep_text_for_addition(''.join(self.entire_buffer))
-                    print(f"[STT] Setting last thing said to: {final_transmission}")
-                    if self.is_echo_or_hallucination(final_transmission):
-                        self.initiate_values(reset=True)
-                        continue
-                    else:
-                        self.last_thing_said = final_transmission
-                        return final_transmission
-                else:
-                    print(f"[STT] waiting for speech for: {round(time.time() - self.last_actual_speech_time, 2)} seconds (buffer: {len(self.buffer)})")
+                # convert the raw bytes into NumPy array (same as InputStream would've)
+                frames = len(data) // 2
+                data_np = np.frombuffer(data, dtype=np.int16).reshape(-1, 1)
 
-                await asyncio.sleep(0.1)
+                # feed it to your existing callback (this stays unchanged)
+                self._callback(data_np, frames, None, None)
 
-                # If still talking and enough time has passed, transcribe the audio
-                if self.buffer and (time.time() - self.last_transcribe_time > self.transcribe_interval):
-                    audio = self._prepare_audio_for_transcription()
+            except BlockingIOError:
+                pass  # no data available yet; ignore and continue
+
+            # old logic, exactly the same
+            if time.time() - self.last_tts_time < 0.1:  # 500ms lockout
+                print("[STT] Cooling down to avoid echo")
+                await asyncio.sleep(0.05)
+                continue
+            if time.time() - self.last_actual_speech_time > self.end_conversation_time_seconds and not self.actually_spoke:
+                print("[STT] No actual speech detected. Returning empty response.")
+                return ""
+            elif time.time() - self.last_actual_speech_time > self.time_without_actual_speech and self.actually_spoke:
+                if self.buffer:
+                    audio = np.concatenate(self.buffer) # build all the audio
+                    self.buffer.clear()
                     text = await loop.run_in_executor(None, self._transcribe, audio)
                     if text.strip():
-                        if any(char not in {' ', '.'} for char in text):
-                            print(f"[STT PARTIAL] {text}")
-
-                            if self.entire_buffer:
-                                merged = merge_texts(self.entire_buffer[-1], text)
-                                self.entire_buffer[-1] = merged
-                            else:
-                                self.entire_buffer.append(text)
+                        print(f"[STT PARTIAL] {text}")
+                        if self.entire_buffer:
+                            merged = merge_texts(self.entire_buffer[-1], text)
+                            self.entire_buffer[-1] = merged
                         else:
-                            print(f"[STT PARTIAL (but doesn't count)] {text}")
-                    self.last_transcribe_time = time.time()
+                            self.entire_buffer.append(text)
+
+                print(f"[STT] Assuming sentence is done")
+                final_transmission = prep_text_for_addition(''.join(self.entire_buffer))
+                print(f"[STT] Setting last thing said to: {final_transmission}")
+                if self.is_echo_or_hallucination(final_transmission):
+                    self.initiate_values(reset=True)
+                    continue
+                else:
+                    self.last_thing_said = final_transmission
+                    return final_transmission
+            else:
+                print(f"[STT] waiting for speech for: {round(time.time() - self.last_actual_speech_time, 2)} seconds (buffer: {len(self.buffer)})")
+
+            await asyncio.sleep(0.1)
+
+            # If still talking and enough time has passed, transcribe the audio
+            if self.buffer and (time.time() - self.last_transcribe_time > self.transcribe_interval):
+                audio = self._prepare_audio_for_transcription()
+                text = await loop.run_in_executor(None, self._transcribe, audio)
+                if text.strip():
+                    if any(char not in {' ', '.'} for char in text):
+                        print(f"[STT PARTIAL] {text}")
+
+                        if self.entire_buffer:
+                            merged = merge_texts(self.entire_buffer[-1], text)
+                            self.entire_buffer[-1] = merged
+                        else:
+                            self.entire_buffer.append(text)
+                    else:
+                        print(f"[STT PARTIAL (but doesn't count)] {text}")
+                self.last_transcribe_time = time.time()
 
     def _callback(self, indata, frames, time_info, status):
         audio = indata[:, 0].tobytes()
@@ -239,3 +247,11 @@ class STTServer:
     def _transcribe(self, audio):
         segments, _ = self.model.transcribe(audio, language="en", condition_on_previous_text=False, beam_size=4)
         return " ".join([seg.text for seg in segments])
+
+    async def listen_for_audio_and_return_text(self):
+        print("[STT] Waiting for TCP client connection...")
+        self.conn, self.addr = self.sock.accept()
+        self.conn.setblocking(False)
+        print(f"[STT] Connected to {self.addr[0]}:{self.addr[1]}")
+
+        return await self._receive_and_transcribe()

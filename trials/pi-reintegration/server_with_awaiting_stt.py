@@ -12,7 +12,7 @@ import argparse
 async def main():
     # establish auditory things
     stt = STTServer() 
-    stt.listening()
+    stt.listen_for_audio_and_return_text()
 
 if __name__ == "__main__":
     asyncio.run(main())
