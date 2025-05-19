@@ -1,4 +1,3 @@
-from transformers import utils
 import logging
 import asyncio
 import websockets
@@ -16,7 +15,6 @@ logging.getLogger("accelerate").setLevel(logging.WARNING)
 logging.getLogger("transformers").setLevel(logging.WARNING)
 logging.getLogger("ENV").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
-utils.logging.set_verbosity_error()
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--port", type=int, required=True)
