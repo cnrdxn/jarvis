@@ -1,12 +1,9 @@
 import logging
 import asyncio
-import websockets
-import json
 import argparse
 import socket
 import sounddevice as sd
 
-from classes.STTClassWebsockets import STTServer
 from classes.ListenerClass import Listener
 from classes.Config import Config
 
@@ -28,61 +25,7 @@ client_name = args.client_name
 pid = args.pid
 vid = args.vid
 
-async def async_input(prompt: str) -> str:
-    return await asyncio.to_thread(input, prompt)
-
-async def wait_for_done(websocket, client_name):
-    async for message in websocket:
-        print(f"[CLIENT \"{client_name}\"]: received {message} from server after transmission")
-        try:
-            data = json.loads(message)
-            if data.get("status") == "complete":
-                return
-        except json.JSONDecodeError as e:
-            print("[CLIENT \"{client_name}\"]: received a non expected value, erroring out")
-            raise e
-
-async def wait_for_done_or_timeout(websocket, client_name, timeout_seconds=300):
-    # create two tasks: one that waits for wait_for_done, the other that wait's for a timeout
-    # see which one finishes first
-    done_task = asyncio.create_task(wait_for_done(websocket, client_name))
-    timeout_task = asyncio.create_task(asyncio.sleep(300))
-
-    # Wait for first one to complete
-    done, _ = await asyncio.wait(
-        [done_task, timeout_task],
-        return_when=asyncio.FIRST_COMPLETED
-    )
-
-    # if jarvis didn't ping back in 5 minutes, either he is taking a looooooong time to talk or there's an error
-    if timeout_task in done:
-        raise TimeoutError(f"[CLIENT \"{client_name}\"] did not recieve ping back from model for 5 minutes. Assuming connection is dead.")
-
-    timeout_task.cancel()
-    return 
-
-async def wait_for_and_send_input(port, client_name, stt):
-    uri = f"ws://localhost:{port}"
-    async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
-        user_input = await stt.receive()
-        while not user_input:
-            user_input = await stt.receive()
-        await websocket.send(user_input)
-        await websocket.send("__END_OF_TRANSMISSION__")
-        await wait_for_done_or_timeout(websocket, client_name)
-
-        # waiting for audio via listen_for_follow_up, which will ping receive when hearing audio
-        while True:
-            user_input = await stt.receive()
-            if not user_input:
-                print("[CONVERSE] No more input. Ending conversation.")
-                break
-
-            print(f"[CONVERSE] received and sending: {user_input}")
-            await websocket.send(user_input)
-            await websocket.send("__END_OF_TRANSMISSION__")
-            await wait_for_done_or_timeout(websocket, client_name)
-
+# when wake word is heard, stream audio to the server over TCP (fast, straightforward, fast)
 def stream_audio_to_server(server_ip, server_port, samplerate=16000, blocksize=3200, device=None):
     # when listen is called, establish a connection (first to establish the connection is probably the 
     # closest device)
