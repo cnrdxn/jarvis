@@ -14,14 +14,10 @@ logging.getLogger("ENV").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--port", type=int, required=True)
-parser.add_argument("--client-name", type=str, required=True)
 parser.add_argument("--pid", type=str, required=True)
 parser.add_argument("--vid", type=str, required=True)
 args = parser.parse_args()
 
-port = args.port
-client_name = args.client_name
 pid = args.pid
 vid = args.vid
 
