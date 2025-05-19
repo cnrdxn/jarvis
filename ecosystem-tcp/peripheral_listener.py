@@ -13,14 +13,6 @@ logging.getLogger("transformers").setLevel(logging.WARNING)
 logging.getLogger("ENV").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-parser = argparse.ArgumentParser()
-parser.add_argument("--pid", type=str, required=True)
-parser.add_argument("--vid", type=str, required=True)
-args = parser.parse_args()
-
-pid = args.pid
-vid = args.vid
-
 # when wake word is heard, stream audio to the server over TCP (fast, straightforward, fast)
 def stream_audio_to_server(server_ip, server_port, samplerate=16000, blocksize=3200, device=None):
     # when listen is called, establish a connection (first to establish the connection is probably the 
@@ -58,6 +50,14 @@ def stream_audio_to_server(server_ip, server_port, samplerate=16000, blocksize=3
 
 # where the magic happens
 async def main():
+    # extract the command line args
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pid", type=str, required=True)
+    parser.add_argument("--vid", type=str, required=True)
+    args = parser.parse_args()
+    pid = args.pid
+    vid = args.vid
+
     # get the main server's IP
     conf = Config()
     server_ip = conf.get_key("PERIPHERALS_CONFIG", "jarvis_ip")
