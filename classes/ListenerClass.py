@@ -5,7 +5,7 @@ import asyncio
 import pyudev
 
 class Listener:
-    def __init__(self, on_detect_function, pid, vid) -> None:
+    def __init__(self, pid, vid) -> None:
         # the actual thing that listens
         self.handler = pvporcupine.create(
             access_key=Config().get_key("API_KEYS", "pico_labs"),
@@ -28,7 +28,7 @@ class Listener:
             input_device_index=self.device_index,
             frames_per_buffer=self.handler.frame_length
         )
-        self.on_detect_function = on_detect_function
+        self.on_detect_function = None # gets set later
 
     def _find_input_device(self, vid_hex: str, pid_hex: str) -> int:
         ctx = pyudev.Context()
