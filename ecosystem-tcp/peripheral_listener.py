@@ -61,7 +61,7 @@ async def main():
     # get the main server's IP
     conf = Config()
     server_ip = conf.get_key("PERIPHERALS_CONFIG", "jarvis_ip")
-    server_port = conf.get_key("PERIPHERALS_CONFIG", "8765")
+    server_port = conf.get_key("PERIPHERALS_CONFIG", "jarvis_port")
 
     listener = Listener(pid=pid, vid=vid)
     listener.on_detect_function = lambda: stream_audio_to_server(server_ip=server_ip, server_port=server_port, device=listener.device_index)
