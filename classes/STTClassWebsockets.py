@@ -131,7 +131,8 @@ class STTServer:
         print(f"[STT] NOT an echo or hallucination: '{text}' not found similar in '{self.last_thing_said}'")
         return False
 
-    async def _receive_and_transcribe(self):
+    async def receive_and_transcribe(self):
+        self.conn.sendall(b'r')  # resume listening
         loop = asyncio.get_event_loop()
         self.initiate_values()
 
@@ -162,6 +163,7 @@ class STTServer:
                 continue
             if time.time() - self.last_actual_speech_time > self.end_conversation_time_seconds and not self.actually_spoke:
                 print("[STT] No actual speech detected. Returning empty response.")
+                self.conn.sendall(b'p')  # pause
                 return ""
             elif time.time() - self.last_actual_speech_time > self.time_without_actual_speech and self.actually_spoke:
                 if self.buffer:
@@ -184,6 +186,7 @@ class STTServer:
                     continue
                 else:
                     self.last_thing_said = final_transmission
+                    self.conn.sendall(b'p')  # pause
                     return final_transmission
             else:
                 print(f"[STT] waiting for speech for: {round(time.time() - self.last_actual_speech_time, 2)} seconds (buffer: {len(self.buffer)})")
@@ -248,10 +251,22 @@ class STTServer:
         segments, _ = self.model.transcribe(audio, language="en", condition_on_previous_text=False, beam_size=4)
         return " ".join([seg.text for seg in segments])
 
-    async def listen_for_audio_and_return_text(self):
+    def wait_for_tcp_connection(self):
         print("[STT] Waiting for TCP client connection...")
         self.conn, self.addr = self.sock.accept()
         self.conn.setblocking(False)
         print(f"[STT] Connected to {self.addr[0]}:{self.addr[1]}")
 
-        return await self._receive_and_transcribe()
+    def close_and_reset_tcp_connection(self):
+        if hasattr(self, 'conn') and self.conn:
+            try:
+                self.conn.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass  # Connection might already be closed
+            self.conn.close()
+            self.conn = None
+
+        if hasattr(self, 'addr'):
+            self.addr = None
+
+        print("[STT] TCP connection closed and reset.")

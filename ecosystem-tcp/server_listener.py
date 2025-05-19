@@ -3,6 +3,7 @@ import logging
 import asyncio
 import websockets
 import json
+import argparse
 
 from classes.STTClassWebsockets import STTServer
 
@@ -49,16 +50,16 @@ async def wait_for_done_or_timeout(websocket, client_name, timeout_seconds=300):
 async def wait_for_and_send_input(port, client_name, stt):
     uri = f"ws://localhost:{port}"
     async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
-        user_input = await stt.receive()
+        user_input = await stt.receive_and_transcribe()
         while not user_input:
-            user_input = await stt.receive()
+            user_input = await stt.receive_and_transcribe()
         await websocket.send(user_input)
         await websocket.send("__END_OF_TRANSMISSION__")
         await wait_for_done_or_timeout(websocket, client_name)
 
         # waiting for audio via listen_for_follow_up, which will ping receive when hearing audio
         while True:
-            user_input = await stt.receive()
+            user_input = await stt.receive_and_transcribe()
             if not user_input:
                 print("[CONVERSE] No more input. Ending conversation.")
                 break
@@ -70,9 +71,26 @@ async def wait_for_and_send_input(port, client_name, stt):
 
 # where the magic happens
 async def main():
-
     stt = STTServer() 
-    await stt.listen_for_audio_and_return_text()
+
+    # establish all the args passed
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--client-name", type=str, required=True)
+    parser.add_argument("--pid", type=str, required=True)
+    parser.add_argument("--vid", type=str, required=True)
+    args = parser.parse_args()
+
+    port = args.port
+    client_name = args.client_name
+    pid = args.pid
+    vid = args.vid
+
+    # waiting for an incoming transmission
+    while True:
+        stt.wait_for_tcp_connection()
+        await wait_for_and_send_input(port, client_name=client_name, stt=stt)
+        stt.close_and_reset_tcp_connection()
 
 if __name__ == "__main__":
     asyncio.run(main())

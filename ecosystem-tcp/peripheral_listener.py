@@ -3,6 +3,8 @@ import asyncio
 import argparse
 import socket
 import sounddevice as sd
+import time
+import threading
 
 from classes.ListenerClass import Listener
 from classes.Config import Config
@@ -22,13 +24,36 @@ def stream_audio_to_server(server_ip, server_port, samplerate=16000, blocksize=3
     sock.connect((server_ip, server_port))
     print(f"[PI] Connected to {server_ip}:{server_port}, streaming audio...")
 
-    def callback(indata, frames, time_info, status):
-        try:
-            sock.sendall(indata.tobytes())
-        except Exception as e:
-            print(f"[PI] Connection lost: {e}")
-            raise sd.CallbackStop()
+    sending_audio = False  # start paused
 
+    def callback(indata, frames, time_info, status):
+        nonlocal sending_audio
+        if sending_audio:
+            try:
+                sock.sendall(indata.tobytes())
+            except Exception as e:
+                print(f"[PI] Connection lost: {e}")
+                raise sd.CallbackStop()
+
+    def listen_for_control():
+        nonlocal sending_audio
+        while True:
+            try:
+                data = sock.recv(1024)
+                if data == b'p':
+                    print("[PI] Received PAUSE")
+                    sending_audio = False
+                elif data == b'r':
+                    print("[PI] Received RESUME")
+                    sending_audio = True
+            except Exception as e:
+                print(f"[PI] Control recv error: {e}")
+                break
+
+    # run the job that listens for "pause" and "resume" in the background
+    threading.Thread(target=listen_for_control, daemon=True).start()
+
+    # send the audio 
     try:
         with sd.InputStream(
             samplerate=samplerate,
@@ -40,13 +65,13 @@ def stream_audio_to_server(server_ip, server_port, samplerate=16000, blocksize=3
         ):
             print("[PI] Mic open. Press Ctrl+C to stop.")
             while True:
-                pass  # keep the stream open
+                time.sleep(1)  # keep the stream open
     except KeyboardInterrupt:
         print("\n[PI] Stopped by user.")
     # this is going to be replaced eventually by a "continue on until server listener said stop"
     finally:
         sock.close()
-        print("[PI] Connection closed.")
+        print("[PI] Exiting audio stream loop. Socket may be closed by server.")
 
 # where the magic happens
 async def main():
@@ -71,7 +96,6 @@ async def main():
         await listener.listen()
     finally:
         listener.cleanup()
-
 
 if __name__ == "__main__":
     asyncio.run(main())
