@@ -40,7 +40,7 @@ class STTServer:
         self.transcribe_interval = 5  # seconds between partial transcriptions
 
         # conversation functionality
-        self.end_conversation_time_seconds = 2
+        self.end_conversation_time_seconds = 4
 
         self.last_thing_said = ""
 
