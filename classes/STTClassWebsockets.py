@@ -132,6 +132,7 @@ class STTServer:
         return False
 
     async def receive_and_transcribe(self):
+        print("[STT] Sending RESUME to client")
         self.conn.sendall(b'r')  # resume listening
         loop = asyncio.get_event_loop()
         self.initiate_values()
@@ -159,10 +160,11 @@ class STTServer:
             # old logic, exactly the same
             if time.time() - self.last_tts_time < 0.1:  # 500ms lockout
                 print("[STT] Cooling down to avoid echo")
-                await asyncio.sleep(0.05)
+                await asyncio.sleep(0.01)
                 continue
             if time.time() - self.last_actual_speech_time > self.end_conversation_time_seconds and not self.actually_spoke:
                 print("[STT] No actual speech detected. Returning empty response.")
+                print("[STT] Sending PAUSE to client")
                 self.conn.sendall(b'p')  # pause
                 return ""
             elif time.time() - self.last_actual_speech_time > self.time_without_actual_speech and self.actually_spoke:
@@ -186,6 +188,7 @@ class STTServer:
                     continue
                 else:
                     self.last_thing_said = final_transmission
+                    print("[STT] Sending PAUSE to client")
                     self.conn.sendall(b'p')  # pause
                     return final_transmission
             else:

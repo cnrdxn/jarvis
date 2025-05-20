@@ -29,11 +29,14 @@ def stream_audio_to_server(server_ip, server_port, samplerate=16000, blocksize=3
     def callback(indata, frames, time_info, status):
         nonlocal sending_audio
         if sending_audio:
+            print(f"[PI] Sending audio chunk of {len(indata)} bytes")
             try:
                 sock.sendall(indata.tobytes())
             except Exception as e:
                 print(f"[PI] Connection lost: {e}")
                 raise sd.CallbackStop()
+        else:
+            print("[PI] Audio callback skipped due to PAUSE")
 
     def listen_for_control():
         nonlocal sending_audio
