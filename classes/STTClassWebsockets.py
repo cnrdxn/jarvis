@@ -142,7 +142,7 @@ class STTServer:
         while True:
             try:
                 # receive raw audio data asynchronously using a thread executor
-                data = await loop.run_in_executor(None, self.conn.recv, self.block_size * 2)
+                data = self.conn.recv(self.block_size * 2)
                 if not data:
                     print("[STT] Connection closed by client.")
                     return ""
@@ -156,6 +156,8 @@ class STTServer:
 
             except BlockingIOError:
                 pass  # no data available yet; ignore and continue
+
+            await asyncio.sleep(0.01)  # yield to event loop
 
             # old logic, exactly the same
             if time.time() - self.last_tts_time < 0.1:  # 500ms lockout
