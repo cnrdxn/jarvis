@@ -5,7 +5,7 @@ import asyncio
 import pyudev
 
 class Listener:
-    def __init__(self, pid, vid) -> None:
+    def __init__(self, on_detect_function, pid, vid) -> None:
         # the actual thing that listens
         self.handler = pvporcupine.create(
             access_key=Config().get_key("API_KEYS", "pico_labs"),
@@ -19,6 +19,10 @@ class Listener:
         self.device_index = self._find_input_device(pid, vid)
         print(f"[LISTENER] found device index at {self.device_index}")
 
+        # for i in range(self.audio.get_device_count()):
+        #     info = self.audio.get_device_info_by_index(i)
+        #     print(f"#{i}: {info['name']} ({'input' if info['maxInputChannels'] > 0 else 'output'})")
+
         # establishing the stream
         self.stream = self.audio.open(
             format=pyaudio.paInt16,
@@ -28,7 +32,7 @@ class Listener:
             input_device_index=self.device_index,
             frames_per_buffer=self.handler.frame_length
         )
-        self.on_detect_function = None # gets set later
+        self.on_detect_function = on_detect_function
 
     def _find_input_device(self, vid_hex: str, pid_hex: str) -> int:
         ctx = pyudev.Context()

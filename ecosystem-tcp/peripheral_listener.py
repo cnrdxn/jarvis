@@ -6,7 +6,7 @@ import sounddevice as sd
 import time
 import threading
 
-from classes.ListenerClass import Listener
+from classes.ListenerClassPeripherals import Listener
 from classes.Config import Config
 
 # logging

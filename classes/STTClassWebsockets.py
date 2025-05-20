@@ -216,6 +216,7 @@ class STTServer:
                 self.last_transcribe_time = time.time()
 
     def _callback(self, indata, frames, time_info, status):
+        print("callback hit")
         audio = indata[:, 0].tobytes()
 
         if status:
@@ -227,12 +228,13 @@ class STTServer:
                 break
 
             if self.vad.is_speech(frame, sample_rate=self.sample_rate):
+                print("speech")
                 self.last_actual_speech_time = time.time()
                 self.actually_spoke = True
                 self.buffer.append(np.frombuffer(frame, dtype=np.int16).astype(np.float32) / 32768)
             else:
                 # Optional: could buffer a little silence to smooth things out
-                pass
+                print("not speech")
 
     def _prepare_audio_for_transcription(self):
         current_audio = np.concatenate(self.buffer)
