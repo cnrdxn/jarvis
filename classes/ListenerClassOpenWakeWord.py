@@ -4,10 +4,10 @@ import asyncio
 import pyudev
 import openwakeword
 from openwakeword.model import Model
+openwakeword.utils.download_models()
 
 class Listener:
     def __init__(self, on_detect_function, pid, vid) -> None:
-        openwakeword.utils.download_models()
         # the actual thing that listens
         self.handler = Model(
             wakeword_models=["hey jarvis"]  # CHANGED here
