@@ -6,8 +6,8 @@ import json
 import argparse
 
 from classes.ModelsClass import ConversationalModel
-from classes.ListenerClass import Listener
-from classes.STTClass import STT
+from classes.ListenerClassOpenWakeWord import Listener
+from classes.STTClassPeripheral import STT
 
 # logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
