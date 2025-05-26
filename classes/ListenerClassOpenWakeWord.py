@@ -2,8 +2,8 @@ from classes.Config import Config
 import pyaudio
 import asyncio
 import pyudev
-from openwakeword.model import Model # CHANGED
 import openwakeword
+from openwakeword.model import Model
 
 class Listener:
     def __init__(self, on_detect_function, pid, vid) -> None:
