@@ -23,6 +23,7 @@ def prep_text_for_addition(text):
 
 class STT:
     def __init__(self, device_index, model_size="base.en"):
+        openwakeword.utils.download_models()
         self.device_index = device_index
         self.sample_rate = 16000
         self.chunk_duration = 0.03 # this is in seconds, 0.3 required by webrtcvad

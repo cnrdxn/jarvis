@@ -3,9 +3,11 @@ import pyaudio
 import asyncio
 import pyudev
 from openwakeword.model import Model # CHANGED
+import openwakeword
 
 class Listener:
     def __init__(self, on_detect_function, pid, vid) -> None:
+        openwakeword.utils.download_models()
         # the actual thing that listens
         self.handler = Model(
             wakeword_models=["hey jarvis"]  # CHANGED here

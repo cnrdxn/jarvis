@@ -98,4 +98,5 @@ async def main():
         listener.cleanup()
 
 if __name__ == "__main__":
+    openwakeword.utils.download_models()
     asyncio.run(main())
