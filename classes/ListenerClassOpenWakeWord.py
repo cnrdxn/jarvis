@@ -73,10 +73,7 @@ class Listener:
             # read in one frame of audio in a background thread
             pcm_bytes = await loop.run_in_executor(
                 None,
-                lambda: self.stream.read(
-                    self.handler.frame_length,
-                    exception_on_overflow=False
-                )
+                lambda: self.stream.read(self.frame_length, exception_on_overflow=False)
             )
 
             # convert to numpy int16 array
