@@ -27,10 +27,10 @@ class Listener:
         self.stream = self.audio.open(
             format=pyaudio.paInt16,
             channels=1,
-            rate=self.handler.sample_rate,
+            rate=self.sample_rate,
             input=True,
             input_device_index=self.device_index,
-            frames_per_buffer=self.handler.frame_length
+            frames_per_buffer=self.frame_length
         )
         self.on_detect_function = on_detect_function
 
