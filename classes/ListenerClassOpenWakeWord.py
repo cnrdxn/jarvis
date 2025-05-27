@@ -8,9 +8,13 @@ import numpy as np
 class Listener:
     def __init__(self, on_detect_function, pid, vid) -> None:
         # establish a listener
-        self.handler = Model()
+        self.handler = Model(vad_threshold=0.5)
         self.sample_rate = 16000
         self.frame_length = 1280 # 80ms of audio at 16kHz
+
+        # Setup
+        self.patience = {"hey_jarvis": 3}
+        self.threshold = {"hey_jarvis": 0.7}
 
         # the actual audio stream object
         self.audio = pyaudio.PyAudio()
@@ -80,8 +84,8 @@ class Listener:
             pcm_np = np.frombuffer(pcm_bytes, dtype=np.int16)
 
             # predict using OpenWakeWord
-            prediction = self.handler.predict(pcm_np)
-            if prediction.get("hey_jarvis", 0.0) > 0.5:  # Threshold can be tuned
+            prediction = self.handler.predict(pcm_np, patience=self.patience, threshold=self.threshold)
+            if prediction.get("hey_jarvis", 0.0) > 0.9:  # Threshold can be tuned
                 print("[LISTENER] Heard wake word!")
 
                 self.stream.stop_stream()
