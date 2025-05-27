@@ -91,6 +91,9 @@ class Listener:
                 self.stream.stop_stream()
                 self.stream.close()
 
+                # clear prediction history to prevent retriggering
+                self.handler.reset()
+
                 await self.on_detect_function()
 
                 self.stream = self.audio.open(
