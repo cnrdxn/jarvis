@@ -59,13 +59,6 @@ class Listener:
                 raise RuntimeError(f"Found matching ALSA card {card_index}, but couldn't match it to a PyAudio device.")
         raise RuntimeError(f"No audio input device found with VID:PID {vid_hex}:{pid_hex}")
 
-    async def listener_loop(self):
-        # call the function. on completion of the function, wait 10 
-        # seconds for an input. if none is given, wipe the go back 
-        # history and return to to listening.
-        # if given, dive right into the same conversation.
-        pass
-
     async def listen(self):
         loop = asyncio.get_running_loop()
         printed = False
@@ -93,6 +86,8 @@ class Listener:
 
                 # clear prediction history to prevent retriggering
                 self.handler.reset()
+                if hasattr(self.handler, "vad"):
+                    self.handler.vad.prediction_buffer.clear()
 
                 await self.on_detect_function()
 
@@ -104,6 +99,10 @@ class Listener:
                     input_device_index=self.device_index,
                     frames_per_buffer=self.frame_length
                 )
+                # clear prediction history to prevent retriggering
+                self.handler.reset()
+                if hasattr(self.handler, "vad"):
+                    self.handler.vad.prediction_buffer.clear()
                 print()
                 print()
                 printed = False
