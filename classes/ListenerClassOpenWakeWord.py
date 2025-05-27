@@ -2,20 +2,15 @@ from classes.Config import Config
 import pyaudio
 import asyncio
 import pyudev
-import openwakeword
-from openwakeword.model import Model
-openwakeword.utils.download_models()
+from openwakeword.model import Model  # ✅ Added
+import numpy as np 
 
 class Listener:
     def __init__(self, on_detect_function, pid, vid) -> None:
-        # the actual thing that listens
-        self.handler = Model(
-            wakeword_models=["hey jarvis"]  # CHANGED here
-        )
-        print("model loaded:", self.handler.model_names)
-
-        self.handler.enable_sensitivity_adjustment = True  # CHANGED
-        self.handler.set_sensitivity("hey jarvis", 0.5)         # CHANGED
+        # establish a listener
+        self.handler = Model()
+        self.sample_rate = 16000
+        self.frame_length = 1280 # 80ms of audio at 16kHz
 
         # the actual audio stream object
         self.audio = pyaudio.PyAudio()
@@ -24,14 +19,18 @@ class Listener:
         self.device_index = self._find_input_device(pid, vid)
         print(f"[LISTENER] found device index at {self.device_index}")
 
+        # for i in range(self.audio.get_device_count()):
+        #     info = self.audio.get_device_info_by_index(i)
+        #     print(f"#{i}: {info['name']} ({'input' if info['maxInputChannels'] > 0 else 'output'})")
+
         # establishing the stream
         self.stream = self.audio.open(
             format=pyaudio.paInt16,
             channels=1,
-            rate=16000,  # CHANGED: openwakeword expects 16kHz input
+            rate=self.handler.sample_rate,
             input=True,
             input_device_index=self.device_index,
-            frames_per_buffer=512  # CHANGED: default buffer size for openwakeword
+            frames_per_buffer=self.handler.frame_length
         )
         self.on_detect_function = on_detect_function
 
@@ -57,6 +56,10 @@ class Listener:
         raise RuntimeError(f"No audio input device found with VID:PID {vid_hex}:{pid_hex}")
 
     async def listener_loop(self):
+        # call the function. on completion of the function, wait 10 
+        # seconds for an input. if none is given, wipe the go back 
+        # history and return to to listening.
+        # if given, dive right into the same conversation.
         pass
 
     async def listen(self):
@@ -67,21 +70,21 @@ class Listener:
             if not printed:
                 print("[LISTENER] Listening...")
                 printed = True
-
+            # read in one frame of audio in a background thread
             pcm_bytes = await loop.run_in_executor(
                 None,
-                lambda: self.stream.read(512, exception_on_overflow=False)  # CHANGED
+                lambda: self.stream.read(
+                    self.handler.frame_length,
+                    exception_on_overflow=False
+                )
             )
 
-            # convert bytes to float32 PCM between -1 and 1 as required by openwakeword
-            pcm = [
-                int.from_bytes(pcm_bytes[i:i+2], 'little', signed=True) / 32768.0
-                for i in range(0, len(pcm_bytes), 2)
-            ]  # CHANGED
+            # convert to numpy int16 array
+            pcm_np = np.frombuffer(pcm_bytes, dtype=np.int16)
 
-            result = self.handler.predict(pcm)  # CHANGED
-
-            if result.get("jarvis", 0) > 0.5:  # CHANGED
+            # predict using OpenWakeWord
+            prediction = self.handler.predict(pcm_np)
+            if prediction.get("hey_jarvis", 0.0) > 0.5:  # Threshold can be tuned
                 print("[LISTENER] Heard wake word!")
 
                 self.stream.stop_stream()
@@ -92,17 +95,17 @@ class Listener:
                 self.stream = self.audio.open(
                     format=pyaudio.paInt16,
                     channels=1,
-                    rate=16000,  # CHANGED
+                    rate=self.sample_rate,
                     input=True,
                     input_device_index=self.device_index,
-                    frames_per_buffer=512  # CHANGED
+                    frames_per_buffer=self.frame_length
                 )
                 print()
                 print()
                 printed = False
-
+    
+    # im like 99% sure this is never gonna get hit
     def cleanup(self):
         self.stream.stop_stream()
         self.stream.close()
         self.audio.terminate()
-        self.handler = None  # CHANGED

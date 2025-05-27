@@ -5,7 +5,6 @@ import websockets
 import json
 import argparse
 
-from classes.ModelsClass import ConversationalModel
 from classes.ListenerClassOpenWakeWord import Listener
 from classes.STTClassPeripheral import STT
 
