@@ -70,6 +70,9 @@ class STT:
         hallucinated_phrases = {
             "thanks for watching",
             "thank you for watching",
+            "ill see you next time",
+            "i'll see you next time",
+            "thank you very much",
             "subscribe for more",
             "don't forget to like and subscribe",
             "make sure to hit that like button",
@@ -208,7 +211,7 @@ class STT:
             if len(frame) < 960:
                 break
 
-            # Maintain rolling prebuffer (~300ms of audio = 10 frames)
+            # maintain rolling prebuffer (~300ms of audio = 10 frames) (so he can hear previous audio)
             self.prebuffer.append(frame)
             if len(self.prebuffer) > 10:
                 self.prebuffer.pop(0)
