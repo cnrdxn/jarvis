@@ -87,7 +87,7 @@ async def main():
     vid = args.vid
 
     # establish auditory things
-    stt = STT(device_index=0)  # Adjust device index if needed
+    stt = STT(device_index=0, model_size="medium.en")  # Adjust device index if needed
     listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
     stt.device_index = listener.device_index
 
