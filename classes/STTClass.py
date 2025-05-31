@@ -31,8 +31,9 @@ class STT:
 
         self.buffer = []
         self.entire_buffer = []
+        self.prebuffer = []
         self.model = WhisperModel(model_size, compute_type="float16", device="cuda")
-        self.vad = webrtcvad.Vad(3) # aggressiveness (higher = stricter)
+        self.vad = webrtcvad.Vad(2) # aggressiveness (higher = stricter)
         self.last_transcribe_time = time.time()
         self.last_actual_speech_time = time.time()
         self.time_without_actual_speech = 0.8
@@ -130,10 +131,6 @@ class STT:
         print("[STT] STT listening...")
         with stream:
             while True:
-                if time.time() - self.last_tts_time < 0.1:  # 500ms lockout
-                    print("[STT] Cooling down to avoid echo")
-                    await asyncio.sleep(0.05)
-                    continue
                 if time.time() - self.last_actual_speech_time > self.end_conversation_time_seconds and not self.actually_spoke:
                     print("[STT] No actual speech detected. Returning empty response.")
                     return ""
@@ -181,24 +178,52 @@ class STT:
                             print(f"[STT PARTIAL (but doesn't count)] {text}")
                     self.last_transcribe_time = time.time()
 
+    # def _callback(self, indata, frames, time_info, status):
+    #     audio = indata[:, 0].tobytes()
+
+    #     if status:
+    #         print(f"[STT] Audio stream status warning: {status}")
+
+    #     for i in range(0, len(audio), 960):  # 960 bytes = 480 samples
+    #         frame = audio[i:i+960]
+    #         if len(frame) < 960:
+    #             break
+
+    #         if self.vad.is_speech(frame, sample_rate=self.sample_rate):
+    #             self.last_actual_speech_time = time.time()
+    #             self.actually_spoke = True
+    #             self.buffer.append(np.frombuffer(frame, dtype=np.int16).astype(np.float32) / 32768)
+    #         else:
+    #             # Optional: could buffer a little silence to smooth things out
+    #             pass
+
     def _callback(self, indata, frames, time_info, status):
         audio = indata[:, 0].tobytes()
 
         if status:
             print(f"[STT] Audio stream status warning: {status}")
 
-        for i in range(0, len(audio), 960):  # 960 bytes = 480 samples
+        for i in range(0, len(audio), 960):  # 960 bytes = 480 samples (30ms)
             frame = audio[i:i+960]
             if len(frame) < 960:
                 break
 
+            # Maintain rolling prebuffer (~300ms of audio = 10 frames)
+            self.prebuffer.append(frame)
+            if len(self.prebuffer) > 10:
+                self.prebuffer.pop(0)
+
             if self.vad.is_speech(frame, sample_rate=self.sample_rate):
                 self.last_actual_speech_time = time.time()
                 self.actually_spoke = True
+
+                # If this is the first frame of speech in a new segment, prepend the prebuffer
+                if not self.buffer:
+                    self.buffer.extend([
+                        np.frombuffer(f, dtype=np.int16).astype(np.float32) / 32768
+                        for f in self.prebuffer
+                    ])
                 self.buffer.append(np.frombuffer(frame, dtype=np.int16).astype(np.float32) / 32768)
-            else:
-                # Optional: could buffer a little silence to smooth things out
-                pass
 
     def _prepare_audio_for_transcription(self):
         current_audio = np.concatenate(self.buffer)
