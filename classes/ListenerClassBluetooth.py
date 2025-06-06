@@ -22,7 +22,7 @@ class Listener:
         # find the bluetooth device index
         print(f"[LISTENER] eventually I will search for devices and, when I do, ill liik for the device with the mac address {mac_address}")
         self.device_index = self._find_pulse_audio()
-        print(f"[LISTENER] found bluetooth device index at {self.device_index}")
+        print(f"[LISTENER] found pulse  device index at {self.device_index}")
 
         # establishing the stream
         self.stream = self.audio.open(
