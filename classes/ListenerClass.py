@@ -23,10 +23,6 @@ class Listener:
         self.device_index = self._find_input_device(vid, pid)
         print(f"[LISTENER] found device index at {self.device_index}")
 
-        # for i in range(self.audio.get_device_count()):
-        #     info = self.audio.get_device_info_by_index(i)
-        #     print(f"#{i}: {info['name']} ({'input' if info['maxInputChannels'] > 0 else 'output'})")
-
         # establishing the stream
         self.stream = self.audio.open(
             format=pyaudio.paInt16,
