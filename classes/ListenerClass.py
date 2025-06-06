@@ -3,6 +3,8 @@ import pvporcupine
 import pyaudio
 import asyncio
 import pyudev
+import numpy as np
+from scipy.signal import resample_poly
 
 class Listener:
     def __init__(self, on_detect_function, pid, vid) -> None:
@@ -14,9 +16,11 @@ class Listener:
 
         # the actual audio stream object
         self.audio = pyaudio.PyAudio()
+        self.input_sample_rate = 48000
+        self.input_frame_length = int(self.handler.frame_length * self.input_sample_rate / 16000)
 
         # find the index and print
-        self.device_index = self._find_input_device(pid, vid)
+        self.device_index = self._find_input_device(vid, pid)
         print(f"[LISTENER] found device index at {self.device_index}")
 
         # for i in range(self.audio.get_device_count()):
@@ -27,10 +31,10 @@ class Listener:
         self.stream = self.audio.open(
             format=pyaudio.paInt16,
             channels=1,
-            rate=self.handler.sample_rate,
+            rate=self.input_sample_rate,
             input=True,
             input_device_index=self.device_index,
-            frames_per_buffer=self.handler.frame_length
+            frames_per_buffer=self.input_frame_length
         )
         self.on_detect_function = on_detect_function
 
@@ -74,16 +78,19 @@ class Listener:
             pcm_bytes = await loop.run_in_executor(
                 None,
                 lambda: self.stream.read(
-                    self.handler.frame_length,
+                    self.input_frame_length,
                     exception_on_overflow=False
                 )
             )
 
-            # not even a little clue
-            pcm = [
-                int.from_bytes(pcm_bytes[i:i+2], 'little', signed=True)
-                for i in range(0, len(pcm_bytes), 2)
-            ]
+            # Convert bytes to int16 NumPy array
+            pcm_np = np.frombuffer(pcm_bytes, dtype=np.int16)
+
+            # Resample from self.input_sample_rate Hz → 16000 Hz
+            resampled = resample_poly(pcm_np, up=1, down=3).astype(np.int16)
+
+            # Convert to list for Porcupine
+            pcm = resampled.tolist()
 
             if self.handler.process(pcm) >= 0:
                 print("[LISTENER] Heard wake word!")
@@ -98,10 +105,10 @@ class Listener:
                 self.stream = self.audio.open(
                     format=pyaudio.paInt16,
                     channels=1,
-                    rate=self.handler.sample_rate,
+                    rate=self.input_sample_rate,
                     input=True,
                     input_device_index=self.device_index,
-                    frames_per_buffer=self.handler.frame_length
+                    frames_per_buffer=self.input_frame_length
                 )
                 print()
                 print()

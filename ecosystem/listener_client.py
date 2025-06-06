@@ -6,7 +6,7 @@ import json
 import argparse
 
 # from classes.ListenerClass import Listener
-from classes.ListenerClassOpenWakeWord import Listener
+from classes.ListenerClass import Listener
 from classes.STTClass import STT
 
 # logging
@@ -88,6 +88,7 @@ async def main():
 
     # establish auditory things
     stt = STT(device_index=0, model_size="small.en")  # Adjust device index if needed
+    print("badonk")
     listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
     stt.device_index = listener.device_index
 

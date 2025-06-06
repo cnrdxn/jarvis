@@ -1,5 +1,7 @@
 models/
 butlerenv/
+mainenv/
 packages/
 classes/conf.conf
 scratch/
+CLAUDE*

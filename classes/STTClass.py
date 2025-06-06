@@ -88,7 +88,7 @@ class STT:
             "until next time",
             "goodbye everyone",
             "support the channel",
-            "like, comment, and subscribe",
+            "like comment and subscribe",
             "thanks again for watching",
             "see you soon",
             "take care",

@@ -38,7 +38,7 @@ class Listener:
         )
         self.on_detect_function = on_detect_function
 
-    def _find_input_device(self, vid_hex: str, pid_hex: str) -> int:
+    def _find_input_device(self, pid_hex: str, vid_hex: str) -> int:
         ctx = pyudev.Context()
         for device in ctx.list_devices(subsystem='sound'):
             if "card" not in device.sys_name:
