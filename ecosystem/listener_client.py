@@ -5,7 +5,7 @@ import websockets
 import json
 import argparse
 
-from classes.ModelsClass import ConversationalModel
+# from classes.ListenerClass import Listener
 from classes.ListenerClass import Listener
 from classes.STTClass import STT
 
@@ -53,6 +53,8 @@ async def wait_for_and_send_input(port, client_name, stt):
     uri = f"ws://localhost:{port}"
     async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
         user_input = await stt.receive()
+        while not user_input:
+            user_input = await stt.receive()
         await websocket.send(user_input)
         await websocket.send("__END_OF_TRANSMISSION__")
         await wait_for_done_or_timeout(websocket, client_name)
@@ -63,6 +65,8 @@ async def wait_for_and_send_input(port, client_name, stt):
             if not user_input:
                 print("[CONVERSE] No more input. Ending conversation.")
                 break
+
+            print(f"[CONVERSE] received and sending: {user_input}")
             await websocket.send(user_input)
             await websocket.send("__END_OF_TRANSMISSION__")
             await wait_for_done_or_timeout(websocket, client_name)
@@ -83,7 +87,8 @@ async def main():
     vid = args.vid
 
     # establish auditory things
-    stt = STT(device_index=0, model_size="base")  # Adjust device index if needed
+    stt = STT(device_index=0, model_size="small.en")  # Adjust device index if needed
+    print("badonk")
     listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
     stt.device_index = listener.device_index
 

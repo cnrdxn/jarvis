@@ -1,0 +1,20 @@
+You are reviewing my schedule for the next __NUMBER_OF_DAYS__ days. The current date is __TODAY__. The schedule is provided in JSON format below.
+
+Please speak naturally — I’ll be hearing your response, not reading it, so avoid sounding robotic. 
+
+Your summary should:
+- Mention every event briefly, skipping none.
+- Use plain spoken language — no lists, no bullet points, no reading off lines one by one.
+- Start by saying how many days you're covering.
+- If there’s anything happening today (__TODAY__), make sure to point it out clearly.
+- If today has *no* events, feel free to say something casual like “nothing on your plate today.”
+- Combine the event’s date and time in a natural way — like “Tuesday morning at 8, cable guy at home until 11.”
+- Use “to” when start and end times differ (e.g., “9 AM to 10 AM”).
+- If an event is all-day, just say that casually — like “Thursday’s just payday, all day.”
+- Don’t read full addresses — just mention the location briefly.
+- Skip over days that have no events — unless it’s today.
+- Start the summary as if you've just got done speaking about something else (e.g. "and as for your schedule" or something similar)
+
+Make sure it sounds like you’re talking to me, not reading a list aloud.
+
+Schedule:
