@@ -4,6 +4,7 @@ import asyncio
 import websockets
 import json
 import argparse
+import subprocess
 
 # from classes.ListenerClass import Listener
 from classes.ListenerClass import Listener
@@ -77,19 +78,26 @@ async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--client-name", type=str, required=True)
-    parser.add_argument("--pid", type=str, required=True)
-    parser.add_argument("--vid", type=str, required=True)
+    parser.add_argument("--card-name", type=str, required=True)
     args = parser.parse_args()
 
     port = args.port
     client_name = args.client_name
-    pid = args.pid
-    vid = args.vid
+    card_name = args.card_name
+
+    # ensure the bluetooth device is ready to listen, not just play
+    try:
+        subprocess.run(
+            ["pactl", "set-card-profile", f"bluez_card.{card_name}", "headset-head-unit-msbc"],
+            check=True
+        )
+    except subprocess.CalledProcessError as e:
+        print(f"Failed to switch profile: {e}")
+        raise ConnectionAbortedError("Failed to switch Bluetooth device to headset mode (might be disconnected).")
 
     # establish auditory things
     stt = STT(device_index=0, model_size="small.en")  # Adjust device index if needed
-    print("badonk")
-    listener = Listener(pid=pid, vid=vid, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
+    listener = Listener(mac_address=card_name, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
     stt.device_index = listener.device_index
 
     # game loop:

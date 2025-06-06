@@ -73,6 +73,7 @@ class STT:
             "ill see you next time",
             "i'll see you next time",
             "thank you very much",
+            "thank you",
             "subscribe for more",
             "don't forget to like and subscribe",
             "make sure to hit that like button",
