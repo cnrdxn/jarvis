@@ -82,8 +82,11 @@ class ConversationalModel:
 
         self.current_prompt_text += content
 
+    def parse_output(self, output_str):
+        print(output_str)
+
     # THIS CANNOT BE AWAITED
-    def ask(self, text):
+    def ask(self, text, speak=True):
         self.addToQueue(text)
 
         print("[JARVIS OUTPUT]: ", end='')
@@ -121,3 +124,6 @@ class ConversationalModel:
         # add new conversation to conversation history
         self.addToQueue(full_reply, False)
         self.tts_client.wait_until_done()
+
+        # this is going to be where we take a look at jarvis's output and determine if anything should be done
+        self.parse_output(current_speakable_chunk)

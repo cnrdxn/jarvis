@@ -3,8 +3,6 @@ from websockets import serve
 from classes.ModelsClassOpenAI import ConversationalModel
 import logging
 import asyncio
-import subprocess
-import time
 
 # logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
