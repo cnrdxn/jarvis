@@ -1,5 +1,6 @@
 from classes.Config import Config
 from classes.TTSClass import TTS
+from classes.HandlerClass import Handler
 import asyncio
 import openai
 
@@ -24,6 +25,7 @@ class ConversationalModel:
 
     def __init__(self):
         self.tts_client = TTS()
+        self.handler = Handler()
         self.loop = asyncio.get_event_loop()
 
         self.model = "gpt-4o-mini"
@@ -83,7 +85,7 @@ class ConversationalModel:
         self.current_prompt_text += content
 
     def parse_output(self, output_str):
-        print(output_str)
+        self.handler.extract_and_execute_json(output_str)
 
     # THIS CANNOT BE AWAITED
     def ask(self, text, speak=True):
@@ -126,4 +128,4 @@ class ConversationalModel:
         self.tts_client.wait_until_done()
 
         # this is going to be where we take a look at jarvis's output and determine if anything should be done
-        self.parse_output(current_speakable_chunk)
+        self.parse_output(full_reply)
