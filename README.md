@@ -27,33 +27,6 @@ This project is a Python-based virtual home assistant designed to replicate the 
 
 ## Architecture Overview
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    JARVIS ECOSYSTEM                         │
-├─────────────────────────────────────────────────────────────┤
-│  ┌─────────────────┐    ┌──────────────────┐              │
-│  │  listener_client │    │   server.py      │              │
-│  │  (Peripheral)    │◄──►│  (Brain/Hub)     │              │
-│  │                  │    │                  │              │
-│  │ • Wake Word      │    │ • LLM Processing │              │
-│  │ • Speech-to-Text │    │ • Memory Mgmt    │              │
-│  │ • Audio Capture  │    │ • Task Execution │              │
-│  └─────────────────────┘    │ • Text-to-Speech │              │
-│                        │                  │              │
-│                        └──────────────────┘              │
-│                                │                         │
-│  ┌─────────────────────────────▼─────────────────────────┐ │
-│  │                SKILL MODULES                          │ │
-│  │  ┌──────────────┐ ┌─────────────┐ ┌─────────────────┐ │ │
-│  │  │ CalendarSkill│ │ WeatherSkill│ │   GoveeSkill    │ │ │
-│  │  │              │ │             │ │   (Lighting)    │ │ │
-│  │  │ • Events     │ │ • Forecasts │ │ • Smart Lights  │ │ │
-│  │  │ • Scheduling │ │ • Conditions│ │ • Color Control │ │ │
-│  │  └──────────────┘ └─────────────┘ └─────────────────┘ │ │
-│  └───────────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────┘
-```
-
 ### Core Components
 
 **🎤 Listener Client** (`ecosystem/listener_client.py`)
