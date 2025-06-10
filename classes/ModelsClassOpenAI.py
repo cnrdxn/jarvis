@@ -1,6 +1,6 @@
 from classes.Config import Config
 from classes.TTSClass import TTS
-from classes.HandlerClass import Handler
+# from classes.HandlerClass import Handler
 import asyncio
 import openai
 
@@ -25,7 +25,7 @@ class ConversationalModel:
 
     def __init__(self):
         self.tts_client = TTS()
-        self.handler = Handler()
+        # self.handler = Handler()
         self.loop = asyncio.get_event_loop()
 
         self.model = "gpt-4o-mini"
@@ -35,7 +35,7 @@ class ConversationalModel:
         self.max_exchanges = 1500
 
         # made it a seperate file so I can edit it easily
-        self.input_prompt = ''.join(open("artifacts/initial_prompt_compartmentalized.txt").readlines()).replace("\n", " ")
+        self.input_prompt = ''.join(open("artifacts/initial_prompt_compartmentalized_with_json.txt").readlines()).replace("\n", " ")
 
         # establish the number of tokens per exchange we can have before deciding to wipe the queue
         self.current_prompt = [
@@ -59,11 +59,11 @@ class ConversationalModel:
     def clear_memory(self):
         self.current_prompt = [
             {"role": "user", "content": self.input_prompt.strip()},
-            {"role": "assistant", "content" : "understood, sir."},
+            {"role": "assistant", "content" : "understood, sir. fred."},
             {"role": "user", "content": "You awake?"},
-            {"role": "assistant", "content": "For you, sir, always."},
+            {"role": "assistant", "content": "For you, sir, always. fred."},
             {"role": "user", "content": "Are you ready to get to work?"},
-            {"role": "assistant", "content": "I have indeed been intialized, sir. I'm online and ready."},
+            {"role": "assistant", "content": "I have indeed been intialized, sir. I'm online and ready. fred."},
         ]
 
         # since the nature of the model requires a feed of the prompt each time, this builds the prompt that can then get fed into the 
@@ -85,7 +85,8 @@ class ConversationalModel:
         self.current_prompt_text += content
 
     def parse_output(self, output_str):
-        self.handler.extract_and_execute_json(output_str)
+        # self.handler.extract_and_execute_json(output_str)
+        pass
 
     # THIS CANNOT BE AWAITED
     def ask(self, text, speak=True):
@@ -122,6 +123,7 @@ class ConversationalModel:
             print(current_speakable_chunk, flush=True)
             self.tts_client.play_specified_audio(current_speakable_chunk)
         print()
+        
 
         # add new conversation to conversation history
         self.addToQueue(full_reply, False)
