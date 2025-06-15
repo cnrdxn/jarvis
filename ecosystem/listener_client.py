@@ -95,8 +95,9 @@ async def main():
         print(f"Failed to switch profile: {e}")
         raise ConnectionAbortedError("Failed to switch Bluetooth device to headset mode (might be disconnected).")
 
+
     # establish auditory things
-    stt = STT(device_index=0, model_size="small.en")  # Adjust device index if needed
+    stt = STT(device_index=0, model_size="base.en")  # Adjust device index if needed
     listener = Listener(mac_address=card_name, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
     stt.device_index = listener.device_index
 

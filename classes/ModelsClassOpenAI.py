@@ -59,11 +59,11 @@ class ConversationalModel:
     def clear_memory(self):
         self.current_prompt = [
             {"role": "user", "content": self.input_prompt.strip()},
-            {"role": "assistant", "content" : "understood, sir. fred."},
+            {"role": "assistant", "content" : "understood, sir."},
             {"role": "user", "content": "You awake?"},
-            {"role": "assistant", "content": "For you, sir, always. fred."},
+            {"role": "assistant", "content": "For you, sir, always."},
             {"role": "user", "content": "Are you ready to get to work?"},
-            {"role": "assistant", "content": "I have indeed been intialized, sir. I'm online and ready. fred."},
+            {"role": "assistant", "content": "I have indeed been intialized, sir. I'm online and ready."},
         ]
 
         # since the nature of the model requires a feed of the prompt each time, this builds the prompt that can then get fed into the 
