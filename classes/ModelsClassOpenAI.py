@@ -1,5 +1,6 @@
 from classes.Config import Config
 from classes.TTSClass import TTS
+# from classes.HandlerClass import Handler
 import asyncio
 import openai
 
@@ -24,6 +25,7 @@ class ConversationalModel:
 
     def __init__(self):
         self.tts_client = TTS()
+        # self.handler = Handler()
         self.loop = asyncio.get_event_loop()
 
         self.model = "gpt-4o-mini"
@@ -33,7 +35,7 @@ class ConversationalModel:
         self.max_exchanges = 1500
 
         # made it a seperate file so I can edit it easily
-        self.input_prompt = ''.join(open("artifacts/initial_prompt_compartmentalized.txt").readlines()).replace("\n", " ")
+        self.input_prompt = ''.join(open("artifacts/initial_prompt_compartmentalized_with_json.txt").readlines()).replace("\n", " ")
 
         # establish the number of tokens per exchange we can have before deciding to wipe the queue
         self.current_prompt = [
@@ -82,8 +84,12 @@ class ConversationalModel:
 
         self.current_prompt_text += content
 
+    def parse_output(self, output_str):
+        # self.handler.extract_and_execute_json(output_str)
+        pass
+
     # THIS CANNOT BE AWAITED
-    def ask(self, text):
+    def ask(self, text, speak=True):
         self.addToQueue(text)
 
         print("[JARVIS OUTPUT]: ", end='')
@@ -117,7 +123,11 @@ class ConversationalModel:
             print(current_speakable_chunk, flush=True)
             self.tts_client.play_specified_audio(current_speakable_chunk)
         print()
+        
 
         # add new conversation to conversation history
         self.addToQueue(full_reply, False)
         self.tts_client.wait_until_done()
+
+        # this is going to be where we take a look at jarvis's output and determine if anything should be done
+        self.parse_output(full_reply)

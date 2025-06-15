@@ -32,7 +32,7 @@ class STT:
         self.buffer = []
         self.entire_buffer = []
         self.prebuffer = []
-        self.model = WhisperModel(model_size, compute_type="float16", device="cuda")
+        self.model = WhisperModel(model_size, compute_type="float16", device="cpu")
         self.vad = webrtcvad.Vad(2) # aggressiveness (higher = stricter)
         self.last_transcribe_time = time.time()
         self.last_actual_speech_time = time.time()
@@ -73,6 +73,7 @@ class STT:
             "ill see you next time",
             "i'll see you next time",
             "thank you very much",
+            "thank you",
             "subscribe for more",
             "don't forget to like and subscribe",
             "make sure to hit that like button",
