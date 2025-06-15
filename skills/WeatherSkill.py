@@ -48,7 +48,7 @@ class Weather:
     def build_weather_input_today(self, client_name):
         # build the prompt to feed
         today_str = datetime.datetime.now().strftime("%A, %B %d")
-        prompt_location = "artifacts/weather_prompt.txt"
+        prompt_location = "prompts/weather_prompt.txt"
         sub_prompt = (
             ''.join(open(prompt_location).readlines())
             .replace("__HOME_TEMP__", str(self.home_high))

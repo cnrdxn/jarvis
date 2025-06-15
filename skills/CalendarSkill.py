@@ -68,7 +68,7 @@ class Calendar:
 
         # build the prompt to feed
         today_str = datetime.datetime.now().strftime("%A, %B %d")
-        prompt_location = "artifacts/calendar_summarizer_n_days_more_casual.txt"
+        prompt_location = "prompts/calendar_summarizer_n_days_more_casual.txt"
         sub_prompt = (
             ''.join(open(prompt_location).readlines())
             .replace("__TODAY__", today_str)
