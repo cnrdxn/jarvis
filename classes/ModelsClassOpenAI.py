@@ -1,5 +1,6 @@
 from classes.Config import Config
 from classes.TTSClass import TTS
+from classes.MemoryClass import Memory
 # from classes.HandlerClass import Handler
 import asyncio
 import openai
@@ -25,6 +26,7 @@ class ConversationalModel:
 
     def __init__(self):
         self.tts_client = TTS()
+        self.memory = Memory()
         # self.handler = Handler()
         self.loop = asyncio.get_event_loop()
 
@@ -76,6 +78,8 @@ class ConversationalModel:
         if len(self.current_prompt) > self.max_exchanges:
             self.current_prompt.pop(4)
             self.current_prompt.pop(4)
+
+        # right here is where i'll add relevant memories
 
         self.current_prompt.append({
             "role": 'user' if user else 'assistant',
