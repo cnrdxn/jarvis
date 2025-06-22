@@ -157,7 +157,7 @@ async def main():
     weather = Weather()
 
     today_str = datetime.now().strftime("%A, %B %d")
-    wakeup_prompt_location = "artifacts/wake_up_prompt.txt"
+    wakeup_prompt_location = "prompts/wake_up_prompt.txt"
     wakeup_prompt = ''.join(open(wakeup_prompt_location).readlines()).replace("__TODAY__", today_str)
     if not wakeup_prompt or len(wakeup_prompt) == 0:
         raise ValueError(f"{wakeup_prompt_location} not found or malformatted")

@@ -48,7 +48,7 @@ class Weather:
     def build_weather_input_today(self, client_name):
         # build the prompt to feed
         today_str = datetime.datetime.now().strftime("%A, %B %d")
-        prompt_location = "artifacts/weather_prompt.txt"
+        prompt_location = "prompts/weather_prompt.txt"
         sub_prompt = (
             ''.join(open(prompt_location).readlines())
             .replace("__HOME_TEMP__", str(self.home_high))
@@ -62,5 +62,53 @@ class Weather:
         print(f"[CLIENT \"{client_name}\"]'s weather prompt: {final_prompt}")
 
         return final_prompt
+
+    def execute(self, payload):
+        """
+        Standardized entry point for all WeatherSkill actions
+        Expected payload format:
+        {
+            "skill": "WeatherSkill",
+            "action": "build_weather_input_today",
+            "params": {
+                "client_name": "user"
+            }
+        }
+        """
+        try:
+            action = payload.get("action")
+            params = payload.get("params", {})
+            
+            # Validate action exists
+            if not hasattr(self, action):
+                return {
+                    "success": False,
+                    "error": f"Action '{action}' not supported",
+                    "available_actions": ["build_weather_input_today"]
+                }
+            
+            # Execute the method
+            method = getattr(self, action)
+            
+            # For build_weather_input_today, extract client_name
+            if action == "build_weather_input_today":
+                client_name = params.get("client_name", "default")
+                result = method(client_name)
+            else:
+                # Future actions can be handled here
+                result = method()
+            
+            # Return standardized response
+            return {
+                "success": True,
+                "action": action,
+                "result": result
+            }
+                
+        except Exception as e:
+            return {
+                "success": False,
+                "error": str(e)
+            }
 
 
