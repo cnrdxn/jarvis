@@ -117,7 +117,16 @@ class SkillsRegistry:
         
         # Determine type and description based on parameter name and context
         if param_name == "device_name":
-            schema["description"] = "Name of the smart home device (e.g., 'living room lamp', 'bedroom lights')"
+            if skill_name == "GoveeSkill":
+                # Get actual device names from GoveeSkill cache
+                device_names = self._get_govee_device_names()
+                if device_names:
+                    schema["description"] = f"Name of the smart home device. Available devices: {', '.join(device_names)}"
+                    schema["enum"] = device_names
+                else:
+                    schema["description"] = "Name of the smart home device (e.g., 'living room lamp', 'bedroom lights')"
+            else:
+                schema["description"] = "Name of the smart home device (e.g., 'living room lamp', 'bedroom lights')"
         elif param_name == "num_days":
             schema = {
                 "type": "integer",
@@ -145,22 +154,46 @@ class SkillsRegistry:
         
         return schema
     
+    def _get_govee_device_names(self) -> List[str]:
+        """Get available device names from GoveeSkill cache"""
+        try:
+            if 'GoveeSkill' in self.skills:
+                govee_skill = self.skills['GoveeSkill']
+                if hasattr(govee_skill, 'device_cache') and govee_skill.device_cache:
+                    # Return the actual device names from the cache
+                    return list(govee_skill.device_cache.keys())
+        except Exception as e:
+            logging.error(f"Failed to get Govee device names: {e}")
+        return []
+    
     def _generate_method_description(self, skill_name: str, method_name: str) -> str:
         """Generate human-readable description for methods"""
+        # For GoveeSkill device control methods, include actual device names
+        if skill_name == "GoveeSkill" and method_name in ["turn_on_device", "turn_off_device", "turn_on_plug", "turn_off_plug", "turn_on_led_strip", "turn_off_led_strip"]:
+            device_names = self._get_govee_device_names()
+            device_list = f" Available devices: {', '.join(device_names)}" if device_names else ""
+            
+            if method_name == "turn_on_device":
+                return f"Turn on any smart home device by name (automatically detects if it's a plug, LED strip, or light).{device_list}"
+            elif method_name == "turn_off_device":
+                return f"Turn off any smart home device by name (automatically detects if it's a plug, LED strip, or light).{device_list}"
+            elif method_name == "turn_on_plug":
+                return f"Turn on a smart plug device by name.{device_list}"
+            elif method_name == "turn_off_plug":
+                return f"Turn off a smart plug device by name.{device_list}"
+            elif method_name == "turn_on_led_strip":
+                return f"Turn on an LED strip or light by name.{device_list}"
+            elif method_name == "turn_off_led_strip":
+                return f"Turn off an LED strip or light by name.{device_list}"
+        
+        # Fallback to static descriptions for other methods
         descriptions = {
-            # GoveeSkill methods
+            # GoveeSkill methods  
             "GoveeSkill_get_devices": "Get list of available smart home devices (plugs and LED strips)",
-            "GoveeSkill_turn_on_device": "Turn on any smart home device by name (automatically detects if it's a plug, LED strip, or light)",
-            "GoveeSkill_turn_off_device": "Turn off any smart home device by name (automatically detects if it's a plug, LED strip, or light)",
-            # Legacy specific methods (kept for backwards compatibility)
-            "GoveeSkill_turn_on_plug": "Turn on a smart plug device by name",
-            "GoveeSkill_turn_off_plug": "Turn off a smart plug device by name", 
-            "GoveeSkill_turn_on_led_strip": "Turn on an LED strip or light by name",
-            "GoveeSkill_turn_off_led_strip": "Turn off an LED strip or light by name",
             
             # CalendarSkill methods
             "CalendarSkill_get_events_for_n_days": "Get calendar events for the next N days",
-            "CalendarSkill_build_calendar_input_n_days": "Build formatted calendar summary for the next N days",
+            "CalendarSkill_build_calendar_input_n_days": "Build formatted calendar summary for the next N days. Default to this unless it seems like the request mentions get_events_for_n_days by name",
             
             # WeatherSkill methods
             "WeatherSkill_build_weather_input_today": "Get today's weather information for home and work locations"

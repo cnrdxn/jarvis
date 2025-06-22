@@ -151,9 +151,7 @@ class ConversationalModel:
         self.addToQueue(text)  # Add user input to conversation
         
         # Step 1: FAST function detection only
-        print("ASKED")
         has_functions, tool_calls = self.function_dispatch.detect_functions(self.current_prompt)
-        print("GOT THE RESPONSE BACK")
         
         if has_functions:
             # Step 2: IMMEDIATE acknowledgment (no waiting!)
