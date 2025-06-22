@@ -52,6 +52,15 @@ class SkillsRegistry:
                 method_name != 'execute'
             ]
             
+            # For GoveeSkill, filter out specific device methods in favor of generic ones
+            if skill_name == 'GoveeSkill':
+                # Remove specific methods if generic ones exist
+                if 'turn_on_device' in methods and 'turn_off_device' in methods:
+                    methods = [m for m in methods if m not in [
+                        'turn_on_plug', 'turn_off_plug', 
+                        'turn_on_led_strip', 'turn_off_led_strip'
+                    ]]
+            
             for method_name in methods:
                 method = getattr(skill_instance, method_name)
                 function_schema = self._extract_method_signature(skill_name, method_name, method)
@@ -141,6 +150,9 @@ class SkillsRegistry:
         descriptions = {
             # GoveeSkill methods
             "GoveeSkill_get_devices": "Get list of available smart home devices (plugs and LED strips)",
+            "GoveeSkill_turn_on_device": "Turn on any smart home device by name (automatically detects if it's a plug, LED strip, or light)",
+            "GoveeSkill_turn_off_device": "Turn off any smart home device by name (automatically detects if it's a plug, LED strip, or light)",
+            # Legacy specific methods (kept for backwards compatibility)
             "GoveeSkill_turn_on_plug": "Turn on a smart plug device by name",
             "GoveeSkill_turn_off_plug": "Turn off a smart plug device by name", 
             "GoveeSkill_turn_on_led_strip": "Turn on an LED strip or light by name",

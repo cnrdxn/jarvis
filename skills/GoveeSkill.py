@@ -275,6 +275,46 @@ class GoveeSkill:
             0
         )
     
+    def turn_on_device(self, device_name):
+        """
+        Smart generic method - detects device type from cache and calls appropriate method
+        """
+        device_info = self._find_device_by_name(device_name)
+        
+        if not device_info:
+            logging.error(f"Device '{device_name}' not found")
+            return False
+        
+        device_type = device_info["device_type"]
+        
+        if device_type == "plug":
+            return self.turn_on_plug(device_name)
+        elif device_type in ["led_strip", "light"]:
+            return self.turn_on_led_strip(device_name)
+        else:
+            logging.error(f"Device '{device_name}' has unsupported type: {device_type}")
+            return False
+    
+    def turn_off_device(self, device_name):
+        """
+        Smart generic method - detects device type from cache and calls appropriate method
+        """
+        device_info = self._find_device_by_name(device_name)
+        
+        if not device_info:
+            logging.error(f"Device '{device_name}' not found")
+            return False
+        
+        device_type = device_info["device_type"]
+        
+        if device_type == "plug":
+            return self.turn_off_plug(device_name)
+        elif device_type in ["led_strip", "light"]:
+            return self.turn_off_led_strip(device_name)
+        else:
+            logging.error(f"Device '{device_name}' has unsupported type: {device_type}")
+            return False
+
     def execute(self, payload):
         """
         Standardized entry point for all GoveeSkill actions
@@ -296,7 +336,7 @@ class GoveeSkill:
                 return {
                     "success": False,
                     "error": f"Action '{action}' not supported",
-                    "available_actions": ["get_devices", "turn_on_plug", "turn_off_plug", "turn_on_led_strip", "turn_off_led_strip"]
+                    "available_actions": ["get_devices", "turn_on_plug", "turn_off_plug", "turn_on_led_strip", "turn_off_led_strip", "turn_on_device", "turn_off_device"]
                 }
             
             # Execute the method

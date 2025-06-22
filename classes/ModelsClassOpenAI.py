@@ -29,31 +29,34 @@ class FunctionDispatchModel:
         self.model = "gpt-4o-mini"
         self.skills_registry = SkillsRegistry()
         
-    def detect_and_execute(self, conversation_history):
+    def detect_functions(self, conversation_history):
         """
-        Detect if conversation requires function calls and execute them
-        READS from conversation history but does NOT modify it
-        Returns: (has_functions, function_results)
+        Detect if conversation requires function calls (FAST - detection only)
+        Returns: (has_functions, tool_calls)
         """
         try:
-            # Step 1: Use FULL conversation context for function detection
             response = self.openai_client.chat.completions.create(
                 model=self.model,
-                messages=conversation_history,  # Full context enables "turn them off" etc.
+                messages=conversation_history,
                 tools=self.skills_registry.function_tools,
                 tool_choice="auto"
             )
             
-            # Step 2: Check if functions were called
             if response.choices[0].message.tool_calls:
-                return True, self._execute_function_calls(response.choices[0].message.tool_calls)
+                return True, response.choices[0].message.tool_calls
             else:
-                # No functions called - this is conversational
                 return False, None
                 
         except Exception as e:
             logging.error(f"Function detection error: {e}")
             return False, None
+    
+    def execute_functions(self, tool_calls):
+        """
+        Execute function calls (SLOW - separate from detection)
+        Returns: function_results
+        """
+        return self._execute_function_calls(tool_calls)
     
     def _execute_function_calls(self, tool_calls):
         """Execute function calls and return structured results"""
@@ -72,6 +75,7 @@ class FunctionDispatchModel:
             })
         
         return results
+    
 
 ######################### Conversational Model #########################
 class ConversationalModel:
@@ -142,28 +146,30 @@ class ConversationalModel:
 
         self.current_prompt_text += content
 
-    def parse_output(self, output_str):
-        # self.handler.extract_and_execute_json(output_str)
-        pass
-
     # THIS CANNOT BE AWAITED
     def ask(self, text, speak=True):
         self.addToQueue(text)  # Add user input to conversation
         
-        # Step 1: Check for functions using FULL conversation context
-        has_functions, function_results = self.function_dispatch.detect_and_execute(self.current_prompt)
+        # Step 1: FAST function detection only
+        print("ASKED")
+        has_functions, tool_calls = self.function_dispatch.detect_functions(self.current_prompt)
+        print("GOT THE RESPONSE BACK")
         
         if has_functions:
-            # Step 2a: Immediate acknowledgment (preserves quick response)
+            # Step 2: IMMEDIATE acknowledgment (no waiting!)
             acknowledgment = "I'm on it, sir."
             print(f"[JARVIS OUTPUT]: {acknowledgment}")
-            self.tts_client.play_specified_audio(acknowledgment)
-            self.tts_client.wait_until_done()
+            if speak:
+                self.tts_client.play_specified_audio(acknowledgment)
+                self.tts_client.wait_until_done()
             
-            # Step 2b: Add function results to conversation (internal communication)
+            # Step 3: Execute functions (slow API calls happen here)
+            function_results = self.function_dispatch.execute_functions(tool_calls)
+            
+            # Step 4: Add function results to conversation
             self._add_function_results_to_conversation(function_results)
         
-        # Step 3: Execute existing streaming response logic (UNCHANGED)
+        # Step 5: Execute existing streaming response logic
         self._execute_existing_streaming_response()
     
     def _add_function_results_to_conversation(self, function_results):
@@ -221,6 +227,3 @@ class ConversationalModel:
         # add new conversation to conversation history
         self.addToQueue(full_reply, False)
         self.tts_client.wait_until_done()
-
-        # this is going to be where we take a look at jarvis's output and determine if anything should be done
-        self.parse_output(full_reply)
