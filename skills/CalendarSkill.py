@@ -82,3 +82,64 @@ class Calendar:
         print(f"[CLIENT \"{client_name}\"]'s calendar prompt: {final_prompt}")
 
         return final_prompt
+
+    def execute(self, payload):
+        """
+        Standardized entry point for all CalendarSkill actions
+        Expected payload format:
+        {
+            "skill": "CalendarSkill",
+            "action": "get_events_for_n_days",
+            "params": {
+                "num_days": 7
+            }
+        }
+        or
+        {
+            "skill": "CalendarSkill",
+            "action": "build_calendar_input_n_days",
+            "params": {
+                "num_days": 7,
+                "client_name": "user"
+            }
+        }
+        """
+        try:
+            action = payload.get("action")
+            params = payload.get("params", {})
+            
+            # Validate action exists
+            if not hasattr(self, action):
+                return {
+                    "success": False,
+                    "error": f"Action '{action}' not supported",
+                    "available_actions": ["get_events_for_n_days", "build_calendar_input_n_days"]
+                }
+            
+            # Execute the method
+            method = getattr(self, action)
+            
+            # Handle different action types
+            if action == "get_events_for_n_days":
+                num_days = params.get("num_days", 7)
+                result = method(num_days)
+            elif action == "build_calendar_input_n_days":
+                num_days = params.get("num_days", 7)
+                client_name = params.get("client_name", "default")
+                result = method(num_days, client_name)
+            else:
+                # Future actions can be handled here
+                result = method()
+            
+            # Return standardized response
+            return {
+                "success": True,
+                "action": action,
+                "result": result
+            }
+                
+        except Exception as e:
+            return {
+                "success": False,
+                "error": str(e)
+            }
