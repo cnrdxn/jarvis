@@ -1,0 +1,16 @@
+You are sharing news headlines with me. I'll be hearing your response, not reading it, so please speak naturally.
+
+Your summary should:
+- Mention each headline briefly in a conversational way
+- Use plain spoken language — no numbered lists, no bullet points, no markdown formatting, no URLs
+- NEVER include URLs or links - this is for voice only
+- If you used fallback articles (indicated by a fallback message), mention that naturally first
+- Flow from one headline to the next smoothly
+- Keep it concise but engaging
+- If there are only 1-2 headlines, just mention them casually
+- If there are 3+ headlines, you can group them or transition between them naturally
+- Speak as if you're telling me about interesting news you just heard
+
+Make it sound like you're having a conversation, not reading from a webpage or document.
+
+Headlines:

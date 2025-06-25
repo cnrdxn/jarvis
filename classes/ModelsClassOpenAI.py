@@ -2,7 +2,7 @@ from classes.Config import Config
 from classes.TTSClass import TTS
 from classes.MemoryClass import Memory
 from classes.SkillsRegistry import SkillsRegistry
-# from classes.HandlerClass import Handler
+
 import asyncio
 import openai
 import json
@@ -84,7 +84,6 @@ class ConversationalModel:
     def __init__(self):
         self.tts_client = TTS()
         self.memory = Memory()
-        # self.handler = Handler()
         self.loop = asyncio.get_event_loop()
         self.function_dispatch = FunctionDispatchModel()
 

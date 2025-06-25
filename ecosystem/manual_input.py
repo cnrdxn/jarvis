@@ -71,7 +71,7 @@ async def manual_conversation(port=8001):
                     print(f"[MANUAL CLIENT] Error: {e}")
                     break
                     
-    except websockets.exceptions.ConnectionRefused:
+    except ConnectionRefusedError:
         print("[MANUAL CLIENT] Error: Could not connect to Jarvis brain. Make sure brain.py is running on port 8001.")
     except KeyboardInterrupt:
         print("\n[MANUAL CLIENT] Interrupted by user. Goodbye!")

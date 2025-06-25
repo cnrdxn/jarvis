@@ -11,7 +11,7 @@ class SkillsRegistry:
     def _load_skills(self) -> Dict[str, Any]:
         """Dynamically import and instantiate all skill classes"""
         skills = {}
-        skill_classes = ['GoveeSkill', 'CalendarSkill', 'WeatherSkill']
+        skill_classes = ['GoveeSkill', 'CalendarSkill', 'WeatherSkill', 'NewsSkill']
         
         for skill_name in skill_classes:
             try:
@@ -25,6 +25,8 @@ class SkillsRegistry:
                     skill_class = getattr(module, 'Calendar')
                 elif skill_name == 'WeatherSkill' and hasattr(module, 'Weather'):
                     skill_class = getattr(module, 'Weather')
+                elif skill_name == 'NewsSkill' and hasattr(module, 'News'):
+                    skill_class = getattr(module, 'News')
                 else:
                     logging.error(f"Could not find class in {skill_name} module")
                     continue
@@ -142,6 +144,22 @@ class SkillsRegistry:
                 "description": "Format type for device listing",
                 "enum": ["developer", "jarvis"]
             }
+        elif param_name == "keyword":
+            schema["description"] = "Keyword to search for in news headlines (e.g., 'tech', 'Trump', 'sports'). Leave empty for general top headlines."
+        elif param_name == "num_stories":
+            schema = {
+                "type": "integer",
+                "description": "Number of news stories to return",
+                "minimum": 1,
+                "maximum": 20,
+                "default": 3
+            }
+        elif param_name == "country":
+            schema = {
+                "type": "string",
+                "description": "Country code for news (e.g., 'us', 'gb', 'ca'). Always default to 'us' unless otherwise specified.",
+                "default": "us"
+            }
         else:
             schema["description"] = f"Parameter for {method_name}"
         
@@ -196,7 +214,11 @@ class SkillsRegistry:
             "CalendarSkill_build_calendar_input_n_days": "Build formatted calendar summary for the next N days. Default to this unless it seems like the request mentions get_events_for_n_days by name",
             
             # WeatherSkill methods
-            "WeatherSkill_build_weather_input_today": "Get today's weather information for home and work locations"
+            "WeatherSkill_build_weather_input_today": "Get today's weather information for home and work locations",
+            
+            # NewsSkill methods
+            "NewsSkill_get_news_headlines_voice": "Get news headlines formatted for natural voice conversation (returns prompt for you to speak naturally about the news). Default to this all the time",
+            "NewsSkill_get_news_headlines_display": "Get news headlines with links formatted for display. Use this only when 'NewsSkill_get_news_headlines_display' is mentioned."
         }
         
         key = f"{skill_name}_{method_name}"
