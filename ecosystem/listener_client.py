@@ -55,11 +55,22 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
     # Immediate acknowledgment upon wake word detection
     tts.play_specified_audio("Yes sir?")
     
+    # Try to get initial input with 3-loop timeout
+    user_input = await stt.receive()
+    attempts = 0
+    max_attempts = 3
+    
+    while not user_input and attempts < max_attempts:
+        user_input = await stt.receive()
+        attempts += 1
+    
+    # If no input after 5 attempts, return to wake word detection
+    if not user_input:
+        print(f"[CLIENT \"{client_name}\"]: No speech detected after {max_attempts} attempts, returning to wake word detection")
+        return
+    
     uri = f"ws://localhost:{port}"
     async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
-        user_input = await stt.receive()
-        while not user_input:
-            user_input = await stt.receive()
         await websocket.send(user_input)
         await websocket.send("__END_OF_TRANSMISSION__")
         await wait_for_done_or_timeout(websocket, client_name)
