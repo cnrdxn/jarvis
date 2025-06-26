@@ -9,6 +9,7 @@ import subprocess
 # from classes.ListenerClass import Listener
 from classes.ListenerClass import Listener
 from classes.STTClass import STT
+from classes.TTSClass import TTS
 
 # logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -50,7 +51,10 @@ async def wait_for_done_or_timeout(websocket, client_name, timeout_seconds=300):
     timeout_task.cancel()
     return 
 
-async def wait_for_and_send_input(port, client_name, stt):
+async def wait_for_and_send_input(port, client_name, stt, tts):
+    # Immediate acknowledgment upon wake word detection
+    tts.play_specified_audio("Yes sir?")
+    
     uri = f"ws://localhost:{port}"
     async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
         user_input = await stt.receive()
@@ -98,7 +102,8 @@ async def main():
 
     # establish auditory things
     stt = STT(device_index=0, model_size="base.en")  # Adjust device index if needed
-    listener = Listener(mac_address=card_name, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt))
+    tts = TTS()
+    listener = Listener(mac_address=card_name, on_detect_function=lambda: wait_for_and_send_input(port, client_name, stt, tts))
     stt.device_index = listener.device_index
 
     # game loop:
