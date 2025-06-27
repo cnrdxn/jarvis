@@ -119,6 +119,35 @@ class STT:
         print(f"[STT] NOT an echo or hallucination: '{text}' not found similar in '{self.last_thing_said}'")
         return False
 
+    def _contains_termination_keywords(self, text):
+        """Check if text contains nevermind/forget it or override keywords"""
+        text_lower = text.lower().strip()
+        
+        # Check for "nevermind forget it" (allowing for variations in spacing/punctuation)
+        nevermind_patterns = [
+            "nevermind forget it",
+            "never mind forget it", 
+            "nevermind, forget it",
+            "never mind, forget it"
+        ]
+        
+        # Check for "override"
+        override_patterns = [
+            "override"
+        ]
+        
+        # Check nevermind patterns
+        for pattern in nevermind_patterns:
+            if pattern in text_lower:
+                return True
+                
+        # Check override patterns
+        for pattern in override_patterns:
+            if pattern in text_lower:
+                return True
+                
+        return False
+
     async def receive(self):
         loop = asyncio.get_event_loop()
         self.initiate_values()
@@ -158,6 +187,11 @@ class STT:
                         self.initiate_values(reset=True)
                         continue
                     else:
+                        # Check for termination keywords
+                        if self._contains_termination_keywords(final_transmission):
+                            print(f"[STT] Termination keywords detected, signaling termination")
+                            return "TERMINATE_WITH_ACKNOWLEDGMENT"
+                        
                         self.last_thing_said = final_transmission
                         return final_transmission
                 else:

@@ -21,6 +21,31 @@ class News:
             print(f"Error loading {file_path}: {e}")
         return []
     
+    def _filter_articles_by_blacklist(self, articles):
+        """Filter articles against the blacklist"""
+        if not articles:
+            return []
+        
+        blacklist_words = self._load_word_list(self.blacklist_path)
+        if not blacklist_words:
+            return articles
+        
+        filtered_articles = []
+        for article in articles:
+            title = (article.get('title') or '').lower()
+            description = (article.get('description') or '').lower()
+            
+            # Check if article title or description contains blacklisted words
+            contains_blacklisted = any(
+                blacklist_word in title or blacklist_word in description 
+                for blacklist_word in blacklist_words
+            )
+            
+            if not contains_blacklisted:
+                filtered_articles.append(article)
+        
+        return filtered_articles
+    
     def _get_fallback_articles(self, original_keyword, needed_count, country="us"):
         """Get fallback articles using whitelist keywords and blacklist filtering"""
         all_articles = []
@@ -110,7 +135,7 @@ class News:
             params = {
                 'apiKey': self.api_key,
                 'country': country,
-                'pageSize': num_stories
+                'pageSize': min(num_stories * 2, 20)  # Get extra to account for blacklist filtering
             }
             
             original_keyword = keyword
@@ -132,6 +157,9 @@ class News:
                 }
             
             original_articles = data.get('articles', [])
+            
+            # Apply blacklist filtering to original articles
+            original_articles = self._filter_articles_by_blacklist(original_articles)
             
             # Check if we need fallback articles
             need_fallback = False
@@ -224,7 +252,7 @@ class News:
             params = {
                 'apiKey': self.api_key,
                 'country': country,
-                'pageSize': num_stories
+                'pageSize': min(num_stories * 2, 20)  # Get extra to account for blacklist filtering
             }
             
             original_keyword = keyword
@@ -246,6 +274,9 @@ class News:
                 }
             
             original_articles = data.get('articles', [])
+            
+            # Apply blacklist filtering to original articles
+            original_articles = self._filter_articles_by_blacklist(original_articles)
             
             # Check if we need fallback articles
             need_fallback = False

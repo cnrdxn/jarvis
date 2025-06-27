@@ -27,7 +27,9 @@ async def wait_for_done(websocket, client_name):
         try:
             data = json.loads(message)
             if data.get("status") == "complete":
-                return
+                return "complete"
+            elif data.get("status") == "terminated":
+                return "terminated"
         except json.JSONDecodeError as e:
             print("[CLIENT \"{client_name}\"]: received a non expected value, erroring out")
             raise e
@@ -49,7 +51,7 @@ async def wait_for_done_or_timeout(websocket, client_name, timeout_seconds=300):
         raise TimeoutError(f"[CLIENT \"{client_name}\"] did not recieve ping back from model for 5 minutes. Assuming connection is dead.")
 
     timeout_task.cancel()
-    return 
+    return done_task.result() 
 
 async def wait_for_and_send_input(port, client_name, stt, tts):
     # Immediate acknowledgment upon wake word detection
@@ -73,7 +75,12 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
     async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
         await websocket.send(user_input)
         await websocket.send("__END_OF_TRANSMISSION__")
-        await wait_for_done_or_timeout(websocket, client_name)
+        status = await wait_for_done_or_timeout(websocket, client_name)
+        
+        # Check if conversation was terminated
+        if status == "terminated":
+            print("[CONVERSE] Conversation terminated by user command.")
+            return
 
         # waiting for audio via listen_for_follow_up, which will ping receive when hearing audio
         while True:
@@ -85,7 +92,12 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
             print(f"[CONVERSE] received and sending: {user_input}")
             await websocket.send(user_input)
             await websocket.send("__END_OF_TRANSMISSION__")
-            await wait_for_done_or_timeout(websocket, client_name)
+            status = await wait_for_done_or_timeout(websocket, client_name)
+            
+            # Check if conversation was terminated
+            if status == "terminated":
+                print("[CONVERSE] Conversation terminated by user command.")
+                break
 
 # where the magic happens
 async def main():

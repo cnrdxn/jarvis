@@ -1,4 +1,20 @@
+light
+lights
+lighting
+govee
+turn
+turn on
+turn off
+brightness
+bright
+living room
+bedroom
+color
+color lamp
+undo
 calendar
+docket
+going on
 schedule
 appointment
 meeting
@@ -9,16 +25,8 @@ rain
 snow
 sunny
 cloudy
-light
-lights
-lighting
-govee
-turn on
-turn off
-brightness
 dim
 bright
-color
 remind
 reminder
 note
