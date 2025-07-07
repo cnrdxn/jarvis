@@ -54,6 +54,9 @@ volume
 stop
 pause
 news
+stories
+updates
+politics
 update
 thermostat
 check calendar
