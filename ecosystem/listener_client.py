@@ -5,6 +5,8 @@ import websockets
 import json
 import argparse
 import subprocess
+import pygame
+import os
 
 # from classes.ListenerClass import Listener
 from classes.ListenerClass import Listener
@@ -17,6 +19,24 @@ logging.getLogger("transformers").setLevel(logging.WARNING)
 logging.getLogger("ENV").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 utils.logging.set_verbosity_error()
+
+def play_jarvis_done_sound():
+    """Play the jarvis_done.wav file to indicate conversation has ended."""
+    try:
+        pygame.mixer.init()
+        wav_path = "/home/cnrdxn/projects/house-butler/artifacts/jarvis_done.wav"
+        if os.path.exists(wav_path):
+            pygame.mixer.music.load(wav_path)
+            pygame.mixer.music.play()
+            # Wait for the sound to finish playing
+            while pygame.mixer.music.get_busy():
+                pygame.time.wait(100)
+        else:
+            print(f"[AUDIO] Warning: jarvis_done.wav not found at {wav_path}")
+    except Exception as e:
+        print(f"[AUDIO] Error playing jarvis_done.wav: {e}")
+    finally:
+        pygame.mixer.quit()
 
 async def async_input(prompt: str) -> str:
     return await asyncio.to_thread(input, prompt)
@@ -69,6 +89,7 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
     # If no input after 5 attempts, return to wake word detection
     if not user_input:
         print(f"[CLIENT \"{client_name}\"]: No speech detected after {max_attempts} attempts, returning to wake word detection")
+        play_jarvis_done_sound()
         return
     
     uri = f"ws://localhost:{port}"
@@ -80,6 +101,7 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
         # Check if conversation was terminated
         if status == "terminated":
             print("[CONVERSE] Conversation terminated by user command.")
+            play_jarvis_done_sound()
             return
 
         # waiting for audio via listen_for_follow_up, which will ping receive when hearing audio
@@ -87,6 +109,7 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
             user_input = await stt.receive()
             if not user_input:
                 print("[CONVERSE] No more input. Ending conversation.")
+                play_jarvis_done_sound()
                 break
 
             print(f"[CONVERSE] received and sending: {user_input}")
@@ -97,6 +120,7 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
             # Check if conversation was terminated
             if status == "terminated":
                 print("[CONVERSE] Conversation terminated by user command.")
+                play_jarvis_done_sound()
                 break
 
 # where the magic happens
