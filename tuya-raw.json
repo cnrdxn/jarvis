@@ -1,0 +1,38 @@
+{
+    "result": [
+        {
+            "active_time": 1750047368,
+            "biz_type": 0,
+            "category": "cl",
+            "create_time": 1750047368,
+            "icon": "smart/icon/ay1529376107687pwiLb/4fcdd29eebd945d6748f7e027ecf2ae3.png",
+            "id": "ebe5f48ccf4a5fd1dcpjni",
+            "ip": "71.211.146.0",
+            "lat": "",
+            "local_key": "hj|3RcrI3Bh8c_4.",
+            "lon": "",
+            "model": "BCM700D",
+            "name": "\u7a97\u5e18\u7535\u52a8\u8f68\u9053",
+            "online": true,
+            "owner_id": "230148687",
+            "product_id": "p1fiefpamvaqek4u",
+            "product_name": "\u7a97\u5e18\u7535\u52a8\u8f68\u9053",
+            "sub": false,
+            "time_zone": "-06:00",
+            "uid": "az1736617149944iIv1L",
+            "update_time": 1751747825,
+            "uuid": "94bfd20cc922bc29",
+            "mapping": {}
+        }
+    ],
+    "success": true,
+    "t": 1752618291485,
+    "tid": "8647964d61ca11f0a1258aa070429ec9",
+    "file": {
+        "name": "tuya-raw.json",
+        "description": "Full raw list of Tuya devices.",
+        "account": "fn8aadu59jtpwxr3gjqc",
+        "date": "2025-07-15T16:24:51.711232",
+        "tinytuya": "1.17.2"
+    }
+}

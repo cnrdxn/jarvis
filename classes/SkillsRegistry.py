@@ -11,7 +11,7 @@ class SkillsRegistry:
     def _load_skills(self) -> Dict[str, Any]:
         """Dynamically import and instantiate all skill classes"""
         skills = {}
-        skill_classes = ['GoveeSkill', 'CalendarSkill', 'WeatherSkill', 'NewsSkill']
+        skill_classes = ['GoveeSkill', 'CalendarSkill', 'WeatherSkill', 'NewsSkill', 'TuyaSkill']
         
         for skill_name in skill_classes:
             try:
@@ -27,6 +27,8 @@ class SkillsRegistry:
                     skill_class = getattr(module, 'Weather')
                 elif skill_name == 'NewsSkill' and hasattr(module, 'News'):
                     skill_class = getattr(module, 'News')
+                elif skill_name == 'TuyaSkill' and hasattr(module, 'TuyaSkill'):
+                    skill_class = getattr(module, 'TuyaSkill')
                 else:
                     logging.error(f"Could not find class in {skill_name} module")
                     continue
@@ -127,6 +129,14 @@ class SkillsRegistry:
                     schema["enum"] = device_names
                 else:
                     schema["description"] = "Name of the smart home device (e.g., 'living room lamp', 'bedroom lights')"
+            elif skill_name == "TuyaSkill":
+                # Get actual device names from TuyaSkill cache
+                device_names = self._get_tuya_device_names()
+                if device_names:
+                    schema["description"] = f"Name of the Tuya smart device. Available devices: {', '.join(device_names)}"
+                    schema["enum"] = device_names
+                else:
+                    schema["description"] = "Name of the Tuya smart device (e.g., 'bedroom blind', 'living room curtain')"
             else:
                 schema["description"] = "Name of the smart home device (e.g., 'living room lamp', 'bedroom lights')"
         elif param_name == "num_days":
@@ -160,6 +170,12 @@ class SkillsRegistry:
                 "description": "Country code for news (e.g., 'us', 'gb', 'ca'). Always default to 'us' unless otherwise specified.",
                 "default": "us"
             }
+        elif param_name == "action" and skill_name == "TuyaSkill":
+            schema = {
+                "type": "string",
+                "description": "Action to perform on the blind",
+                "enum": ["open", "close", "stop", "up", "down", "raise", "lower", "pause", "halt"]
+            }
         else:
             schema["description"] = f"Parameter for {method_name}"
         
@@ -184,6 +200,18 @@ class SkillsRegistry:
             logging.error(f"Failed to get Govee device names: {e}")
         return []
     
+    def _get_tuya_device_names(self) -> List[str]:
+        """Get available device names from TuyaSkill cache"""
+        try:
+            if 'TuyaSkill' in self.skills:
+                tuya_skill = self.skills['TuyaSkill']
+                if hasattr(tuya_skill, 'device_cache') and tuya_skill.device_cache:
+                    # Return the actual device names from the cache
+                    return list(tuya_skill.device_cache.keys())
+        except Exception as e:
+            logging.error(f"Failed to get Tuya device names: {e}")
+        return []
+    
     def _generate_method_description(self, skill_name: str, method_name: str) -> str:
         """Generate human-readable description for methods"""
         # For GoveeSkill device control methods, include actual device names
@@ -204,6 +232,22 @@ class SkillsRegistry:
             elif method_name == "turn_off_led_strip":
                 return f"Turn off an LED strip or light by name.{device_list}"
         
+        # For TuyaSkill blind control methods, include actual device names
+        if skill_name == "TuyaSkill":
+            device_names = self._get_tuya_device_names()
+            device_list = f" Available devices: {', '.join(device_names)}" if device_names else ""
+            
+            if method_name == "open_blind":
+                return f"Open a smart blind or curtain by name.{device_list}"
+            elif method_name == "close_blind":
+                return f"Close a smart blind or curtain by name.{device_list}"
+            elif method_name == "stop_blind":
+                return f"Stop a smart blind or curtain by name.{device_list}"
+            elif method_name == "control_blind":
+                return f"Control a smart blind or curtain with specific action (open/close/stop).{device_list}"
+            elif method_name == "get_blind_status":
+                return f"Get current status and position of a smart blind or curtain by name.{device_list}"
+        
         # Fallback to static descriptions for other methods
         descriptions = {
             # GoveeSkill methods  
@@ -218,7 +262,15 @@ class SkillsRegistry:
             
             # NewsSkill methods
             "NewsSkill_get_news_headlines_voice": "Get news headlines formatted for natural voice conversation (returns prompt for you to speak naturally about the news). Default to this all the time",
-            "NewsSkill_get_news_headlines_display": "Get news headlines with links formatted for display. Use this only when 'NewsSkill_get_news_headlines_display' is mentioned."
+            "NewsSkill_get_news_headlines_display": "Get news headlines with links formatted for display. Use this only when 'NewsSkill_get_news_headlines_display' is mentioned.",
+            
+            # TuyaSkill methods
+            "TuyaSkill_get_devices": "Get list of available Tuya smart devices (blinds, curtains, and other devices)",
+            "TuyaSkill_open_blind": "Open a smart blind or curtain by name",
+            "TuyaSkill_close_blind": "Close a smart blind or curtain by name", 
+            "TuyaSkill_stop_blind": "Stop a smart blind or curtain by name",
+            "TuyaSkill_control_blind": "Control a smart blind or curtain with specific action (open/close/stop)",
+            "TuyaSkill_get_blind_status": "Get current status and position of a smart blind or curtain by name"
         }
         
         key = f"{skill_name}_{method_name}"

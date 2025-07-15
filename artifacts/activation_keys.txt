@@ -3,8 +3,13 @@ lights
 lighting
 govee
 turn
+shut off
 turn on
 turn off
+curtains
+curtain
+open
+close
 brightness
 bright
 living room
