@@ -21,7 +21,7 @@ class TuyaSkill:
     
     def _load_local_devices(self):
         """Load device information from devices.json created by TinyTuya wizard"""
-        devices_file = "devices.json"
+        devices_file = "artifacts/devices.json"
         
         if not os.path.exists(devices_file):
             logging.warning(f"No {devices_file} found. Run 'python3 -m tinytuya wizard' first.")
