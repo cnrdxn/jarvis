@@ -5,3 +5,5 @@ packages/
 classes/conf.conf
 scratch/
 CLAUDE*
+techspecs/
+artifacts/*.json

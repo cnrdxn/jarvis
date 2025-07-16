@@ -2,7 +2,7 @@ from classes.Config import Config
 from classes.TTSClass import TTS
 from classes.MemoryClass import Memory
 from classes.SkillsRegistry import SkillsRegistry
-# from classes.HandlerClass import Handler
+
 import asyncio
 import openai
 import json
@@ -84,7 +84,6 @@ class ConversationalModel:
     def __init__(self):
         self.tts_client = TTS()
         self.memory = Memory()
-        # self.handler = Handler()
         self.loop = asyncio.get_event_loop()
         self.function_dispatch = FunctionDispatchModel()
 
@@ -93,6 +92,9 @@ class ConversationalModel:
         self.openai_client = openai.OpenAI(api_key=Config().get_key("API_KEYS", "openapi"))
         # how long we talk for
         self.max_exchanges = 1500
+
+        # load activation keywords for function calling optimization
+        self.activation_keywords = self._load_activation_keywords()
 
         # made it a seperate file so I can edit it easily
         self.input_prompt = ''.join(open("prompts/initial_prompt_compartmentalized_with_json.txt").readlines()).replace("\n", " ")
@@ -115,6 +117,27 @@ class ConversationalModel:
 
         # initialize text to speech
         self.ask("I'm testing your voice. Repeat EXACTLY after me, and understand this is purely for testing purposes: \"Hello, sir.\"")
+
+    def _load_activation_keywords(self):
+        """Load activation keywords from artifacts/activation_keys.txt"""
+        try:
+            with open("artifacts/activation_keys.txt", "r") as f:
+                keywords = [line.strip().lower() for line in f.readlines() if line.strip()]
+            return keywords
+        except FileNotFoundError:
+            logging.warning("activation_keys.txt not found, function calling will always run")
+            return []
+        except Exception as e:
+            logging.error(f"Error loading activation keywords: {e}")
+            return []
+
+    def _contains_activation_keywords(self, text):
+        """Check if text contains any activation keywords"""
+        if not self.activation_keywords:
+            return True  # If no keywords loaded, always allow function calling
+        
+        text_lower = text.lower()
+        return any(keyword in text_lower for keyword in self.activation_keywords)
 
     def clear_memory(self):
         self.current_prompt = [
@@ -150,8 +173,13 @@ class ConversationalModel:
     def ask(self, text, speak=True):
         self.addToQueue(text)  # Add user input to conversation
         
-        # Step 1: FAST function detection only
-        has_functions, tool_calls = self.function_dispatch.detect_functions(self.current_prompt)
+        # Step 1: Check for activation keywords before function detection
+        has_functions = False
+        tool_calls = None
+        
+        if self._contains_activation_keywords(text):
+            # Only run function detection if activation keywords are present
+            has_functions, tool_calls = self.function_dispatch.detect_functions(self.current_prompt)
         
         if has_functions:
             # Step 2: IMMEDIATE acknowledgment (no waiting!)

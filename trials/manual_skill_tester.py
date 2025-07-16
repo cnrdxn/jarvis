@@ -12,6 +12,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from skills.WeatherSkill import Weather
 from skills.CalendarSkill import Calendar
 from skills.GoveeSkill import GoveeSkill
+from skills.NewsSkill import News
 
 def print_separator(title):
     print(f"\n{'='*50}")
@@ -275,12 +276,106 @@ def test_govee_skill():
         else:
             print("Invalid choice, please try again.")
 
+def test_news_skill():
+    print_separator("NEWS SKILL TESTING")
+    news = News()
+    
+    while True:
+        print("\nNewsSkill Options:")
+        print("1. Test get_news_headlines_voice (direct)")
+        print("2. Test get_news_headlines_display (direct)")
+        print("3. Test execute method - voice headlines")
+        print("4. Test execute method - display headlines")
+        print("5. Back to main menu")
+        
+        choice = input("\nEnter choice (1-5): ").strip()
+        
+        if choice == "1":
+            keyword = input("Enter keyword (leave empty for general news): ").strip()
+            try:
+                num_stories = int(input("Enter number of stories (default=5): ").strip() or "5")
+            except ValueError:
+                num_stories = 5
+            country = input("Enter country code (default='us'): ").strip() or "us"
+            
+            try:
+                result = news.get_news_headlines_voice(keyword, num_stories, country)
+                print_result(result, "Voice Headlines")
+            except Exception as e:
+                print(f"Error: {e}")
+                
+        elif choice == "2":
+            keyword = input("Enter keyword (leave empty for general news): ").strip()
+            try:
+                num_stories = int(input("Enter number of stories (default=5): ").strip() or "5")
+            except ValueError:
+                num_stories = 5
+            country = input("Enter country code (default='us'): ").strip() or "us"
+            
+            try:
+                result = news.get_news_headlines_display(keyword, num_stories, country)
+                print_result(result, "Display Headlines")
+            except Exception as e:
+                print(f"Error: {e}")
+                
+        elif choice == "3":
+            keyword = input("Enter keyword (leave empty for general news): ").strip()
+            try:
+                num_stories = int(input("Enter number of stories (default=5): ").strip() or "5")
+            except ValueError:
+                num_stories = 5
+            country = input("Enter country code (default='us'): ").strip() or "us"
+            
+            payload = {
+                "skill": "NewsSkill",
+                "action": "get_news_headlines_voice",
+                "params": {
+                    "keyword": keyword,
+                    "num_stories": num_stories,
+                    "country": country
+                }
+            }
+            try:
+                result = news.execute(payload)
+                print_result(result, "Execute Method - Voice Headlines")
+            except Exception as e:
+                print(f"Error: {e}")
+                
+        elif choice == "4":
+            keyword = input("Enter keyword (leave empty for general news): ").strip()
+            try:
+                num_stories = int(input("Enter number of stories (default=5): ").strip() or "5")
+            except ValueError:
+                num_stories = 5
+            country = input("Enter country code (default='us'): ").strip() or "us"
+            
+            payload = {
+                "skill": "NewsSkill",
+                "action": "get_news_headlines_display",
+                "params": {
+                    "keyword": keyword,
+                    "num_stories": num_stories,
+                    "country": country
+                }
+            }
+            try:
+                result = news.execute(payload)
+                print_result(result, "Execute Method - Display Headlines")
+            except Exception as e:
+                print(f"Error: {e}")
+                
+        elif choice == "5":
+            break
+        else:
+            print("Invalid choice, please try again.")
+
 def main():
     print_separator("SKILL MANUAL TESTER")
-    print("This script allows you to manually test all three skills:")
+    print("This script allows you to manually test all four skills:")
     print("- WeatherSkill")
     print("- CalendarSkill") 
     print("- GoveeSkill")
+    print("- NewsSkill")
     print("\nYou can test both direct method calls and the new execute() methods.")
     
     while True:
@@ -288,9 +383,10 @@ def main():
         print("1. Test WeatherSkill")
         print("2. Test CalendarSkill")
         print("3. Test GoveeSkill")
-        print("4. Exit")
+        print("4. Test NewsSkill")
+        print("5. Exit")
         
-        choice = input("\nEnter choice (1-4): ").strip()
+        choice = input("\nEnter choice (1-5): ").strip()
         
         if choice == "1":
             test_weather_skill()
@@ -299,6 +395,8 @@ def main():
         elif choice == "3":
             test_govee_skill()
         elif choice == "4":
+            test_news_skill()
+        elif choice == "5":
             print("\nExiting... Goodbye!")
             break
         else:

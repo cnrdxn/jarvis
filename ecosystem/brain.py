@@ -29,6 +29,15 @@ async def memory_clear_worker():
 # converse
 async def converse(user_input, websocket):
     memory_clear_event.set()  # reset timer
+    
+    # Check for termination signal from STT
+    if user_input == "TERMINATE_WITH_ACKNOWLEDGMENT":
+        print("[SERVER]: Termination signal received, responding with acknowledgment")
+        conversational_model.tts_client.play_specified_audio("understood sir")
+        conversational_model.tts_client.wait_until_done()
+        await websocket.send('{"status": "terminated"}')
+        return
+    
     conversational_model.ask(user_input)
     await websocket.send('{"status": "complete"}')
 

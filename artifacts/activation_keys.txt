@@ -1,0 +1,78 @@
+light
+lights
+lighting
+govee
+turn
+shut off
+turn on
+turn off
+curtains
+curtain
+open
+close
+brightness
+bright
+living room
+bedroom
+color
+color lamp
+undo
+calendar
+docket
+going on
+schedule
+appointment
+meeting
+event
+weather
+forecast
+rain
+snow
+sunny
+cloudy
+dim
+bright
+remind
+reminder
+note
+task
+todo
+email
+message
+send
+call
+phone
+for tomorrow
+for today
+for yesterday
+tomorrow's
+today's
+yesterday's
+next week
+last week
+this week
+next month
+last month
+this month
+play music
+volume
+stop
+pause
+news
+stories
+updates
+politics
+update
+thermostat
+check calendar
+check weather
+what's the weather
+when is
+how hot
+how cold
+where is
+show me
+find
+search
+look up
+temperature
