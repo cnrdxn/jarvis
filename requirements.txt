@@ -144,6 +144,7 @@ pytest==8.3.5
 python-dateutil==2.9.0.post0
 python-dotenv==1.1.0
 python-Levenshtein==0.27.1
+python-telegram-bot==22.3
 pytz==2025.2
 pyudev==0.24.3
 PyYAML==6.0.2
