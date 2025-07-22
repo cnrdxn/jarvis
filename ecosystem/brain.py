@@ -38,7 +38,8 @@ async def converse(user_input, websocket):
         await websocket.send('{"status": "terminated"}')
         return
     
-    conversational_model.ask(user_input)
+    response_text = conversational_model.ask(user_input)
+    await websocket.send(response_text)
     await websocket.send('{"status": "complete"}')
 
 ### Websocket Stuff

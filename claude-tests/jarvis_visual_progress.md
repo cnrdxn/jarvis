@@ -18,7 +18,7 @@
 4. ✅ Added configuration system and command-line options
 
 ## Current Implementation
-- **Main file**: `/home/cnrdxn/projects/house-butler/jarvis_visual.py`
+- **Main file**: `/home/cnrdxn/projects/house-butler/ecosystem/visual_client.py`
 - **Architecture**: Following the techspec closely with AudioMonitor, RingRenderer, and JarvisVisual main controller
 - **Dependencies**: pygame, numpy, pyaudio (all available)
 - **Display**: DISPLAY=:0 environment set
@@ -51,12 +51,12 @@
 - **Frame rate**: 60 FPS target
 
 ## Files Created
-- `/home/cnrdxn/projects/house-butler/jarvis_visual.py` - Main application
+- `/home/cnrdxn/projects/house-butler/ecosystem/visual_client.py` - Main application
 - `/home/cnrdxn/projects/house-butler/jarvis_visual_progress.md` - This progress file
 
 ## Command to Resume Testing
 ```bash
-DISPLAY=:0 python3 jarvis_visual.py --width 800 --height 600
+DISPLAY=:0 python3 -m ecosystem.visual_client --width 800 --height 600
 ```
 
 ## Debugging Commands for Next Session
@@ -107,7 +107,7 @@ The application runs smoothly with debug output showing:
 
 ## Usage
 ```bash
-DISPLAY=:0 python3 jarvis_visual.py --width 800 --height 600
+DISPLAY=:0 python3 -m ecosystem.visual_client --width 800 --height 600
 ```
 
 The visual interface is now ready for integration with the main Jarvis system!

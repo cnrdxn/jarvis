@@ -14,14 +14,14 @@ async def async_input(prompt: str) -> str:
 
 async def wait_for_done(websocket):
     async for message in websocket:
-        print(f"[MANUAL CLIENT] received {message} from server")
         try:
             data = json.loads(message)
             if data.get("status") == "complete":
                 return
-        except json.JSONDecodeError as e:
-            print("[MANUAL CLIENT] received a non expected value, erroring out")
-            raise e
+        except json.JSONDecodeError:
+            # This is Jarvis's text response, not JSON status
+            print(f"[JARVIS]: {message}")
+            continue
 
 async def wait_for_done_or_timeout(websocket, timeout_seconds=300):
     # create two tasks: one that waits for wait_for_done, the other that waits for a timeout

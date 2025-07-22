@@ -195,8 +195,8 @@ class ConversationalModel:
             # Step 4: Add function results to conversation
             self._add_function_results_to_conversation(function_results)
         
-        # Step 5: Execute existing streaming response logic
-        self._execute_existing_streaming_response()
+        # Step 5: Execute existing streaming response logic and return response
+        return self._execute_existing_streaming_response()
     
     def _add_function_results_to_conversation(self, function_results):
         """Add function execution results to conversation with special role"""
@@ -253,3 +253,5 @@ class ConversationalModel:
         # add new conversation to conversation history
         self.addToQueue(full_reply, False)
         self.tts_client.wait_until_done()
+        
+        return full_reply

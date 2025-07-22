@@ -122,30 +122,32 @@ class JarvisTelegramClient:
         self.user_last_message[user_id] = now
         return False
 
-    async def wait_for_brain_response(self, websocket) -> bool:
+    async def wait_for_brain_response(self, websocket) -> tuple[bool, str]:
         """
-        Wait for brain.py to finish processing (same logic as manual_input.py)
+        Wait for brain.py to finish processing and capture response text
         
         Args:
             websocket: WebSocket connection to brain.py
             
         Returns:
-            True if successful, False if timeout/error
+            (success: bool, response_text: str)
         """
         try:
             timeout_seconds = 300  # 5 minutes timeout (same as manual_input.py)
             
             async def wait_for_done():
+                response_text = ""
                 async for message in websocket:
                     logger.debug(f"Received from brain: {message}")
                     try:
                         data = json.loads(message)
                         if data.get("status") == "complete":
-                            return True
+                            return True, response_text
                     except json.JSONDecodeError:
-                        logger.error("Received non-JSON response from brain")
-                        return False
-                return False
+                        # This is Jarvis's text response
+                        response_text = message
+                        continue
+                return False, response_text
             
             # Wait for completion or timeout
             done_task = asyncio.create_task(wait_for_done())
@@ -159,16 +161,16 @@ class JarvisTelegramClient:
             if timeout_task in done:
                 logger.error("Brain response timeout (5 minutes)")
                 timeout_task.cancel()
-                return False
+                return False, ""
                 
             timeout_task.cancel()
             return done_task.result()
             
         except Exception as e:
             logger.error(f"Error waiting for brain response: {e}")
-            return False
+            return False, ""
 
-    async def send_to_brain(self, message: str) -> bool:
+    async def send_to_brain(self, message: str) -> tuple[bool, str]:
         """
         Send message to brain.py server using WebSocket (same as manual_input.py)
         
@@ -176,7 +178,7 @@ class JarvisTelegramClient:
             message: User message to send to Jarvis
             
         Returns:
-            True if successful, False otherwise
+            (success: bool, response_text: str)
         """
         try:
             async with websockets.connect(
@@ -190,22 +192,22 @@ class JarvisTelegramClient:
                 await websocket.send(message)
                 await websocket.send("__END_OF_TRANSMISSION__")
                 
-                # Wait for brain to finish processing
-                success = await self.wait_for_brain_response(websocket)
+                # Wait for brain to finish processing and get response
+                success, response_text = await self.wait_for_brain_response(websocket)
                 
                 if success:
                     logger.info("Brain processing completed successfully")
                 else:
                     logger.error("Brain processing failed or timed out")
                     
-                return success
+                return success, response_text
                 
         except ConnectionRefusedError:
             logger.error("Could not connect to brain.py - is it running on port 8001?")
-            return False
+            return False, ""
         except Exception as e:
             logger.error(f"Error communicating with brain: {e}")
-            return False
+            return False, ""
 
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /start command"""
@@ -271,7 +273,7 @@ class JarvisTelegramClient:
                 await websocket.send("status check")
                 await websocket.send("__END_OF_TRANSMISSION__")
                 
-                success = await self.wait_for_brain_response(websocket)
+                success, _ = await self.wait_for_brain_response(websocket)
                 
                 if success:
                     await update.message.reply_text("✅ Brain connection: OK\nJarvis is ready!")
@@ -312,9 +314,11 @@ class JarvisTelegramClient:
         await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
         
         # Send to brain.py
-        success = await self.send_to_brain(message_text)
+        success, response_text = await self.send_to_brain(message_text)
         
-        if success:
+        if success and response_text:
+            await update.message.reply_text(response_text)
+        elif success:
             await update.message.reply_text(
                 "✅ Jarvis has processed your message.\n"
                 "Check your speakers/audio output for his response!"

@@ -43,16 +43,15 @@ async def async_input(prompt: str) -> str:
 
 async def wait_for_done(websocket, client_name):
     async for message in websocket:
-        print(f"[CLIENT \"{client_name}\"]: received {message} from server after transmission")
         try:
             data = json.loads(message)
             if data.get("status") == "complete":
                 return "complete"
             elif data.get("status") == "terminated":
                 return "terminated"
-        except json.JSONDecodeError as e:
-            print("[CLIENT \"{client_name}\"]: received a non expected value, erroring out")
-            raise e
+        except json.JSONDecodeError:
+            # This is Jarvis's text response - audio client ignores it
+            continue
 
 async def wait_for_done_or_timeout(websocket, client_name, timeout_seconds=300):
     # create two tasks: one that waits for wait_for_done, the other that wait's for a timeout
