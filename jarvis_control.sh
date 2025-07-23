@@ -97,27 +97,103 @@ show_status() {
 }
 
 stop_all() {
-    log_info "Stopping all Jarvis sessions..."
+    log_info "Performing comprehensive Jarvis termination..."
     
+    # Step 1: Kill tmux/screen sessions gracefully
+    log_info "Step 1: Terminating sessions..."
     local sessions
     sessions=$(get_sessions)
     
-    if [ -z "$sessions" ]; then
-        log_warn "No Jarvis sessions found"
-        return 0
+    if [ -n "$sessions" ]; then
+        for session in $sessions; do
+            log_info "  Stopping session: $session"
+            if [ "$USE_TMUX" = true ]; then
+                tmux kill-session -t "$session" 2>/dev/null || true
+            else
+                screen -S "$session" -X quit 2>/dev/null || true
+            fi
+        done
+        sleep 3
+    else
+        log_info "  No active sessions found"
     fi
     
-    for session in $sessions; do
-        log_info "Stopping $session..."
-        if [ "$USE_TMUX" = true ]; then
-            tmux kill-session -t "$session" 2>/dev/null || true
-        else
-            screen -S "$session" -X quit 2>/dev/null || true
-        fi
-    done
+    # Step 2: Kill processes by name (graceful SIGTERM)
+    log_info "Step 2: Terminating processes by name..."
+    local ecosystem_processes
+    ecosystem_processes=$(ps aux | grep -E "ecosystem\.(brain|telegram_client|listener_client|manual_input)" | grep -v grep | awk '{print $2}' || true)
     
-    sleep 2
-    log_info "All sessions stopped"
+    if [ -n "$ecosystem_processes" ]; then
+        log_info "  Found ecosystem processes: $(echo $ecosystem_processes | tr '\n' ' ')"
+        for pid in $ecosystem_processes; do
+            log_info "  Terminating PID $pid (SIGTERM)"
+            kill -TERM "$pid" 2>/dev/null || true
+        done
+        sleep 3
+    else
+        log_info "  No ecosystem processes found"
+    fi
+    
+    # Step 3: Kill any remaining processes on port 8001
+    log_info "Step 3: Checking port 8001..."
+    local port_pids
+    port_pids=$(lsof -ti:8001 2>/dev/null || true)
+    
+    if [ -n "$port_pids" ]; then
+        log_warn "  Found processes on port 8001: $(echo $port_pids | tr '\n' ' ')"
+        for pid in $port_pids; do
+            log_info "  Terminating port process PID $pid (SIGTERM)"
+            kill -TERM "$pid" 2>/dev/null || true
+        done
+        sleep 2
+    else
+        log_info "  Port 8001 is free"
+    fi
+    
+    # Step 4: Force kill any stubborn processes (SIGKILL)
+    log_info "Step 4: Force killing any remaining processes..."
+    ecosystem_processes=$(ps aux | grep -E "ecosystem\.(brain|telegram_client|listener_client|manual_input)" | grep -v grep | awk '{print $2}' || true)
+    port_pids=$(lsof -ti:8001 2>/dev/null || true)
+    
+    local remaining_pids="$ecosystem_processes $port_pids"
+    remaining_pids=$(echo $remaining_pids | tr ' ' '\n' | sort -u | tr '\n' ' ')
+    
+    if [ -n "$remaining_pids" ] && [ "$remaining_pids" != " " ]; then
+        log_warn "  Force killing stubborn processes: $remaining_pids"
+        for pid in $remaining_pids; do
+            if [ -n "$pid" ]; then
+                log_info "  Force killing PID $pid (SIGKILL)"
+                kill -KILL "$pid" 2>/dev/null || true
+            fi
+        done
+        sleep 1
+    else
+        log_info "  No remaining processes to force kill"
+    fi
+    
+    # Step 5: Final verification
+    log_info "Step 5: Verification..."
+    local final_sessions
+    final_sessions=$(get_sessions)
+    
+    local final_ecosystem
+    final_ecosystem=$(ps aux | grep -E "ecosystem\.(brain|telegram_client|listener_client|manual_input)" | grep -v grep | awk '{print $2}' || true)
+    
+    local final_port
+    final_port=$(lsof -ti:8001 2>/dev/null || true)
+    
+    if [ -z "$final_sessions" ] && [ -z "$final_ecosystem" ] && [ -z "$final_port" ]; then
+        log_info "✓ All Jarvis components successfully terminated"
+        log_info "✓ All sessions cleaned up"
+        log_info "✓ Port 8001 is free"
+        return 0
+    else
+        log_error "✗ Some components may still be running:"
+        [ -n "$final_sessions" ] && log_error "  Active sessions: $final_sessions"
+        [ -n "$final_ecosystem" ] && log_error "  Active processes: $final_ecosystem"
+        [ -n "$final_port" ] && log_error "  Port 8001 processes: $final_port"
+        return 1
+    fi
 }
 
 attach_session() {

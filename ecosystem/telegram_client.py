@@ -186,6 +186,8 @@ class JarvisTelegramClient:
                 ping_interval=None, 
                 ping_timeout=None
             ) as websocket:
+                # Send client type identification first
+                await websocket.send("CLIENT_TYPE:text")
                 logger.info(f"Sending to brain: {message[:50]}...")
                 
                 # Send message using brain.py protocol
@@ -270,6 +272,8 @@ class JarvisTelegramClient:
         # Test connection to brain.py
         try:
             async with websockets.connect(self.brain_uri, ping_interval=None, ping_timeout=None) as websocket:
+                # Send client type identification first
+                await websocket.send("CLIENT_TYPE:text")
                 await websocket.send("status check")
                 await websocket.send("__END_OF_TRANSMISSION__")
                 

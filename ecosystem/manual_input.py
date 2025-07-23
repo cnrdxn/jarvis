@@ -47,6 +47,8 @@ async def manual_conversation(port=8001):
     
     try:
         async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
+            # Send client type identification
+            await websocket.send("CLIENT_TYPE:text")
             print("[MANUAL CLIENT] Connected! You can now chat with Jarvis.")
             
             while True:

@@ -93,6 +93,8 @@ async def wait_for_and_send_input(port, client_name, stt, tts):
     
     uri = f"ws://localhost:{port}"
     async with websockets.connect(uri, ping_interval=None, ping_timeout=None) as websocket:
+        # Send client type identification first
+        await websocket.send("CLIENT_TYPE:audio")
         await websocket.send(user_input)
         await websocket.send("__END_OF_TRANSMISSION__")
         status = await wait_for_done_or_timeout(websocket, client_name)

@@ -116,7 +116,7 @@ class ConversationalModel:
             self.current_prompt_text = self.current_prompt_text + i["content"] 
 
         # initialize text to speech
-        self.ask("I'm testing your voice. Repeat EXACTLY after me, and understand this is purely for testing purposes: \"Hello, sir.\"")
+        self.ask("I'm testing your voice. Repeat EXACTLY after me, and understand this is purely for testing purposes: \"Hello, sir.\"", client_type="audio")
 
     def _load_activation_keywords(self):
         """Load activation keywords from artifacts/activation_keys.txt"""
@@ -170,7 +170,7 @@ class ConversationalModel:
         self.current_prompt_text += content
 
     # THIS CANNOT BE AWAITED
-    def ask(self, text, speak=True):
+    def ask(self, text, speak=True, client_type="audio"):
         self.addToQueue(text)  # Add user input to conversation
         
         # Step 1: Check for activation keywords before function detection
@@ -185,7 +185,7 @@ class ConversationalModel:
             # Step 2: IMMEDIATE acknowledgment (no waiting!)
             acknowledgment = "I'm on it, sir."
             print(f"[JARVIS OUTPUT]: {acknowledgment}")
-            if speak:
+            if speak and client_type == "audio":
                 self.tts_client.play_specified_audio(acknowledgment)
                 self.tts_client.wait_until_done()
             
@@ -196,7 +196,7 @@ class ConversationalModel:
             self._add_function_results_to_conversation(function_results)
         
         # Step 5: Execute existing streaming response logic and return response
-        return self._execute_existing_streaming_response()
+        return self._execute_existing_streaming_response(client_type)
     
     def _add_function_results_to_conversation(self, function_results):
         """Add function execution results to conversation with special role"""
@@ -216,7 +216,7 @@ class ConversationalModel:
             "content": f"[INTERNAL FUNCTION RESULTS] {results_summary}Please provide a natural response about these results to the user."
         })
     
-    def _execute_existing_streaming_response(self):
+    def _execute_existing_streaming_response(self, client_type="audio"):
         """Execute the existing streaming response logic unchanged"""
         print("[JARVIS OUTPUT]: ", end='')
         # Call GPT-4o with streaming
@@ -241,17 +241,20 @@ class ConversationalModel:
                 for punct in SPLIT_PUNCTUATION:
                     if current_speakable_chunk.endswith(punct):
                         print(current_speakable_chunk, end="", flush=True)
-                        self.tts_client.play_specified_audio(current_speakable_chunk)
+                        if client_type == "audio":
+                            self.tts_client.play_specified_audio(current_speakable_chunk)
                         current_speakable_chunk = ""
 
         # If any leftover text after stream ends, print it
         if current_speakable_chunk:
             print(current_speakable_chunk, flush=True)
-            self.tts_client.play_specified_audio(current_speakable_chunk)
+            if client_type == "audio":
+                self.tts_client.play_specified_audio(current_speakable_chunk)
         print()
         
         # add new conversation to conversation history
         self.addToQueue(full_reply, False)
-        self.tts_client.wait_until_done()
+        if client_type == "audio":
+            self.tts_client.wait_until_done()
         
         return full_reply

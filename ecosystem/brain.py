@@ -15,6 +15,9 @@ utils.logging.set_verbosity_error()
 conversational_model = ConversationalModel()
 memory_clear_event = asyncio.Event()
 
+# track client types per websocket connection
+client_types = {}
+
 # clear his memory so he doesn't remember forever
 async def memory_clear_worker():
     while True:
@@ -27,7 +30,7 @@ async def memory_clear_worker():
             print("[SERVER]: Model memory cleared due to 5 minutes of inactivity.")
 
 # converse
-async def converse(user_input, websocket):
+async def converse(user_input, websocket, client_type="audio"):
     memory_clear_event.set()  # reset timer
     
     # Check for termination signal from STT
@@ -38,22 +41,41 @@ async def converse(user_input, websocket):
         await websocket.send('{"status": "terminated"}')
         return
     
-    response_text = conversational_model.ask(user_input)
+    response_text = conversational_model.ask(user_input, client_type=client_type)
     await websocket.send(response_text)
     await websocket.send('{"status": "complete"}')
 
 ### Websocket Stuff
 async def input_builder(websocket):
     full_transmission = ""
+    client_type = "audio"  # default to audio for backward compatibility
+    first_message = True
+    
     # same thing as a "while True: .recv()" but more graceful
     async for text in websocket:
         print(f"[SERVER]: received: {text}")
+        
+        # Handle client type identification on first message
+        if first_message and text.startswith("CLIENT_TYPE:"):
+            client_type = text.split(":", 1)[1].strip()
+            client_types[websocket] = client_type
+            print(f"[SERVER]: Client identified as type: {client_type}")
+            first_message = False
+            continue
+        
+        first_message = False
+        
         if text.strip() == "__END_OF_TRANSMISSION__":
             print("[SERVER]: received END, passing to model")
-            await converse(user_input=full_transmission, websocket=websocket)
+            current_client_type = client_types.get(websocket, client_type)
+            await converse(user_input=full_transmission, websocket=websocket, client_type=current_client_type)
             full_transmission = ""
         else:
             full_transmission += text
+    
+    # Clean up client type tracking when connection closes
+    if websocket in client_types:
+        del client_types[websocket]
 
 # serves
 async def server_func(port):

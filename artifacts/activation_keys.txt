@@ -20,6 +20,8 @@ color
 color lamp
 undo
 calendar
+coming up
+happening
 docket
 going on
 schedule
