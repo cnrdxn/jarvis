@@ -332,4 +332,4 @@ log_info "Re-run with --status to check session health"
 log_info "Re-run with --cleanup-only to stop all components"
 
 echo
-log_info "🤖 Jarvis is now online! All components should be running."
+log_info "System is now online! All components should be running."

@@ -221,15 +221,15 @@ class JarvisTelegramClient:
         logger.info(f"Start command from authorized user {user_id}")
         
         welcome_msg = (
-            "🤖 Jarvis Telegram Interface Active\n\n"
-            "You can now send messages directly to Jarvis.\n"
-            "He has access to all his normal skills:\n"
+            "Telegram Interface Active\n\n"
+            "You can now send messages directly.\n"
+            "Available skills:\n"
             "• Calendar management\n"
             "• Weather updates\n" 
             "• Smart home control\n"
             "• News briefings\n"
             "• And more...\n\n"
-            "Just type your message and Jarvis will respond!"
+            "Just type your message to get started!"
         )
         
         await update.message.reply_text(welcome_msg)

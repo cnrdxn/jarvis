@@ -1,4 +1,4 @@
-# 🤖 Jarvis Home Assistant
+# Home Assistant
 
 *"For you, sir, always."*
 
@@ -100,7 +100,7 @@ Assistant: "It's 72 degrees and sunny"
 ### **Jarvis Butler Experience:**
 ```
 User: "What's the weather like today?"
-Jarvis: "It's currently 72 degrees and sunny, sir. Perfect conditions for your 
+"It's currently 72 degrees and sunny, sir. Perfect conditions for your 
         usual morning run. Shall I check your calendar to see if you have time 
         before your 10 AM meeting with the development team?"
 [Maintains context, suggests actions, demonstrates awareness]
@@ -123,7 +123,7 @@ This system is architected to support advanced butler functions including:
 - 📅 **Proactive Scheduling**: Intelligent calendar management and conflict resolution
 - 💬 **Communication Hub**: SMS, messaging, and call management
 - 🏠 **Environmental Orchestration**: Complete smart home ecosystem control
-- 🤖 **Autonomous Task Execution**: Complex multi-step operations without supervision
+- **Autonomous Task Execution**: Complex multi-step operations without supervision
 - 📊 **Personal Analytics**: Learning and optimizing your daily patterns
 
 ---
