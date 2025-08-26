@@ -3,6 +3,7 @@ from websockets import serve
 from classes.ModelsClassOpenAI import ConversationalModel
 import logging
 import asyncio
+import json
 
 # logging
 logging.getLogger("accelerate").setLevel(logging.WARNING)
@@ -11,12 +12,14 @@ logging.getLogger("ENV").setLevel(logging.WARNING)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 utils.logging.set_verbosity_error()
 
-# establish the model outside the loop 
-conversational_model = ConversationalModel()
-memory_clear_event = asyncio.Event()
-
 # track client types per websocket connection
 client_types = {}
+
+# track visual sync clients
+visual_sync_clients = set()
+
+# events
+memory_clear_event = asyncio.Event()
 
 # clear his memory so he doesn't remember forever
 async def memory_clear_worker():
@@ -63,6 +66,21 @@ async def input_builder(websocket):
             first_message = False
             continue
         
+        # Handle visual sync client identification
+        if first_message and text.strip() == "VISUAL_SYNC_CLIENT":
+            visual_sync_clients.add(websocket)
+            print(f"[VISUAL_SYNC]: Client connected, total clients: {len(visual_sync_clients)}")
+            try:
+                # Keep connection alive and handle any incoming messages
+                async for message in websocket:
+                    print(f"[VISUAL_SYNC]: Received message: {message}")
+            except Exception as e:
+                print(f"[VISUAL_SYNC]: Client error: {e}")
+            finally:
+                visual_sync_clients.discard(websocket)
+                print(f"[VISUAL_SYNC]: Client disconnected, total clients: {len(visual_sync_clients)}")
+            return
+        
         first_message = False
         
         if text.strip() == "__END_OF_TRANSMISSION__":
@@ -77,11 +95,35 @@ async def input_builder(websocket):
     if websocket in client_types:
         del client_types[websocket]
 
+# Broadcast TTS events to all visual sync clients
+async def broadcast_tts_event(event_data):
+    """Broadcast TTS audio events to all connected visual clients"""
+    if not visual_sync_clients:
+        return
+    
+    message = json.dumps(event_data)
+    # Send to all clients, removing any that have disconnected
+    disconnected = set()
+    
+    for client in visual_sync_clients:
+        try:
+            await client.send(message)
+        except Exception as e:
+            print(f"[VISUAL_SYNC]: Failed to send to client: {e}")
+            disconnected.add(client)
+    
+    # Remove disconnected clients
+    visual_sync_clients.difference_update(disconnected)
+
+# establish the model after the broadcast function is defined
+conversational_model = ConversationalModel(visual_sync_callback=broadcast_tts_event)
+
 # serves
 async def server_func(port):
     asyncio.create_task(memory_clear_worker())
     async with serve(input_builder, "", port, ping_interval=None, ping_timeout=None) as server:
-        print(f"[SERVER]: server running on port {port}...") 
+        print(f"[SERVER]: server running on port {port} with visual sync support...") 
+        print(f"[SERVER]: Send 'VISUAL_SYNC_CLIENT' as first message to connect visual client")
         await server.serve_forever()
 
 asyncio.run(server_func(8001))

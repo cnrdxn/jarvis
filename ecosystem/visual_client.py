@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Jarvis Visual Interface - A standalone pygame-based visual interface that monitors
-system audio output to display a pulsing circular ring with gradient colors and
-particle effects synchronized with Jarvis's speech patterns.
+Jarvis Visual Interface - A standalone pygame-based visual interface that connects
+to the Jarvis brain server to display a pulsing circular ring with gradient colors and
+particle effects synchronized with Jarvis's speech output (TTS events).
+
+This version responds to Jarvis SPEAKING rather than listening to user input.
 """
 
 import pygame
 import numpy as np
-import pyaudio
 import math
 import time
 import threading
@@ -16,6 +17,9 @@ import random
 import sys
 import argparse
 from typing import Dict, List, Tuple, Optional
+
+# Import the TTS audio receiver instead of pyaudio for system audio
+from ecosystem.tts_audio_receiver import TTSAudioReceiver
 
 
 class VisualConfig:
@@ -58,143 +62,7 @@ class VisualConfig:
     VOICE_FREQUENCY_RANGE = (85, 255)  # Hz range for voice detection
 
 
-class AudioMonitor:
-    """Real-time audio capture and analysis system"""
-    
-    def __init__(self, sample_rate=44100, chunk_size=1024):
-        self.sample_rate = sample_rate
-        self.chunk_size = chunk_size
-        self.audio_buffer = collections.deque(maxlen=10)
-        self.rms_threshold = VisualConfig.SPEECH_THRESHOLD
-        self.voice_freq_range = VisualConfig.VOICE_FREQUENCY_RANGE
-        
-        self.audio = None
-        self.stream = None
-        self.running = False
-        self.thread = None
-        
-        # Latest audio analysis results
-        self.latest_analysis = {
-            'rms': 0.0,
-            'voice_energy': 0.0,
-            'is_speech': False,
-            'timestamp': time.time()
-        }
-    
-    def find_default_output_device(self):
-        """Find the default audio output device for monitoring"""
-        try:
-            self.audio = pyaudio.PyAudio()
-            default_device = None
-            
-            # Look for default output device
-            for i in range(self.audio.get_device_count()):
-                device_info = self.audio.get_device_info_by_index(i)
-                if device_info['maxOutputChannels'] > 0:
-                    if default_device is None:
-                        default_device = device_info
-                    # Prefer devices with "default" in the name
-                    if 'default' in device_info['name'].lower():
-                        default_device = device_info
-                        break
-            
-            return default_device
-        except Exception as e:
-            print(f"Error finding audio device: {e}")
-            return None
-    
-    def analyze_audio_chunk(self, audio_data):
-        """Analyze audio chunk for speech detection and energy levels"""
-        try:
-            # Convert to numpy array for processing
-            samples = np.frombuffer(audio_data, dtype=np.float32)
-            
-            # RMS calculation for volume level
-            rms = np.sqrt(np.mean(samples**2))
-            
-            # FFT for frequency analysis
-            if len(samples) > 0:
-                fft = np.fft.fft(samples)
-                frequencies = np.fft.fftfreq(len(samples), 1/self.sample_rate)
-                
-                # Voice frequency range analysis (85-255 Hz fundamental)
-                voice_mask = (frequencies >= self.voice_freq_range[0]) & (frequencies <= self.voice_freq_range[1])
-                voice_band = np.abs(fft[voice_mask])
-                voice_energy = np.sum(voice_band) if len(voice_band) > 0 else 0.0
-            else:
-                voice_energy = 0.0
-            
-            # Speech detection
-            is_speech = rms > self.rms_threshold and voice_energy > 0.1
-            
-            return {
-                'rms': rms,
-                'voice_energy': voice_energy,
-                'is_speech': is_speech,
-                'timestamp': time.time()
-            }
-        except Exception as e:
-            print(f"Error analyzing audio: {e}")
-            return {
-                'rms': 0.0,
-                'voice_energy': 0.0,
-                'is_speech': False,
-                'timestamp': time.time()
-            }
-    
-    def audio_callback(self, in_data, frame_count, time_info, status):
-        """PyAudio callback for real-time audio processing"""
-        if in_data:
-            analysis = self.analyze_audio_chunk(in_data)
-            self.latest_analysis = analysis
-            self.audio_buffer.append(analysis)
-        
-        return (None, pyaudio.paContinue)
-    
-    def start_monitoring(self):
-        """Start audio monitoring in a separate thread"""
-        if self.running:
-            return
-        
-        device = self.find_default_output_device()
-        if not device:
-            print("No suitable audio device found")
-            return False
-        
-        try:
-            # Create input stream to monitor system audio
-            # Note: This might need adjustment based on system setup
-            self.stream = self.audio.open(
-                format=pyaudio.paFloat32,
-                channels=1,
-                rate=self.sample_rate,
-                input=True,
-                frames_per_buffer=self.chunk_size,
-                stream_callback=self.audio_callback,
-                input_device_index=device['index'] if 'index' in device else None
-            )
-            
-            self.running = True
-            self.stream.start_stream()
-            print(f"Audio monitoring started on device: {device['name']}")
-            return True
-            
-        except Exception as e:
-            print(f"Error starting audio monitoring: {e}")
-            return False
-    
-    def stop_monitoring(self):
-        """Stop audio monitoring"""
-        self.running = False
-        if self.stream:
-            self.stream.stop_stream()
-            self.stream.close()
-        if self.audio:
-            self.audio.terminate()
-    
-    def get_latest_analysis(self):
-        """Get the latest audio analysis results"""
-        return self.latest_analysis.copy()
+# AudioMonitor class removed - now using TTSAudioReceiver for TTS-based visual sync
 
 
 class ParticleSystem:
@@ -535,8 +403,8 @@ class JarvisVisual:
         
         pygame.display.set_caption("Jarvis Visual Interface")
         
-        # Initialize components
-        self.audio_monitor = AudioMonitor()
+        # Initialize components with TTS audio receiver instead of microphone monitoring
+        self.audio_monitor = TTSAudioReceiver()
         self.ring_renderer = RingRenderer(self.screen)
         self.particle_system = ParticleSystem()
         
@@ -616,11 +484,12 @@ class JarvisVisual:
     
     def run(self):
         """Main application loop"""
-        print("Starting Jarvis Visual Interface...")
+        print("Starting Jarvis Visual Interface (TTS Output Mode)...")
+        print("This interface responds to Jarvis SPEAKING, not user input.")
         
-        # Start audio monitoring
+        # Start TTS monitoring
         if not self.audio_monitor.start_monitoring():
-            print("Failed to start audio monitoring - running in visual-only mode")
+            print("Failed to connect to Jarvis brain server - running in idle mode")
         
         self.running = True
         last_time = time.time()

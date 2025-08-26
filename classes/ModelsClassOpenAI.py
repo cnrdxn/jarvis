@@ -81,8 +81,8 @@ class FunctionDispatchModel:
 class ConversationalModel:
     # where the model lives
 
-    def __init__(self):
-        self.tts_client = TTS()
+    def __init__(self, visual_sync_callback=None):
+        self.tts_client = TTS(visual_sync_callback=visual_sync_callback)
         self.memory = Memory()
         self.loop = asyncio.get_event_loop()
         self.function_dispatch = FunctionDispatchModel()
