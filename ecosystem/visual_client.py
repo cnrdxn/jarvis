@@ -47,8 +47,15 @@ class VisualConfig:
     # Animation parameters
     PULSE_SENSITIVITY = 1.0      # Multiplier for audio response
     BREATHING_RATE = 0.3         # Hz for idle breathing
-    ANIMATION_SMOOTHING = 0.1    # Interpolation speed
+    ANIMATION_SMOOTHING = 0.15   # Interpolation speed (increased for better real-time response)
     GRADIENT_ROTATION_SPEED = 0.5 # Speed of gradient rotation
+    
+    # Real-time amplitude response settings
+    AMPLITUDE_RESPONSE_SPEED = 0.25    # How quickly visuals respond to amplitude changes
+    AMPLITUDE_SMOOTHING_FACTOR = 0.85  # Smoothing for amplitude transitions (0.0-1.0)
+    VOICE_ENERGY_BOOST = 1.2          # Multiplier for voice energy effects
+    QUIET_SPEECH_THRESHOLD = 0.1      # RMS threshold for quiet speech detection
+    LOUD_SPEECH_THRESHOLD = 0.5       # RMS threshold for loud speech detection
     
     # Visual effects
     ENABLE_GLOW = True
@@ -213,24 +220,63 @@ class RingRenderer:
     
     def update_state(self, audio_analysis):
         """Update ring state based on audio analysis"""
+        previous_state = self.current_state
+        
         if audio_analysis['is_speech']:
             self.current_state = "speaking"
             self.transition_to_speaking(audio_analysis)
+            
+            # Debug: Show state change and amplitude
+            if previous_state != "speaking":
+                print(f"[VISUAL]: State changed to SPEAKING (RMS={audio_analysis['rms']:.3f}, Voice={audio_analysis['voice_energy']:.3f})")
         else:
             self.current_state = "idle"
             self.transition_to_idle()
+            
+            # Debug: Show state change
+            if previous_state != "idle":
+                print(f"[VISUAL]: State changed to IDLE")
     
     def transition_to_speaking(self, audio_analysis):
-        """Transition to speaking state with dynamic scaling"""
-        # Dynamic scaling based on audio levels
-        volume_multiplier = min(3.0, audio_analysis['rms'] * 100)
-        self.target_outer_radius = VisualConfig.DEFAULT_OUTER_RADIUS + (volume_multiplier * 40)
-        self.target_inner_radius = VisualConfig.DEFAULT_INNER_RADIUS + (volume_multiplier * 20)
-        self.target_opacity = min(255, 180 + (volume_multiplier * 75))
+        """Transition to speaking state with enhanced real-time amplitude scaling"""
+        # Enhanced scaling for real-time amplitude data
+        # RMS values now come from AudioOutputMonitor and are properly scaled (0.0 to 1.0 range)
+        rms = audio_analysis['rms']
+        voice_energy = audio_analysis['voice_energy']
         
-        # Increase gradient rotation speed during speech
-        voice_intensity = min(1.0, audio_analysis['voice_energy'])
-        self.gradient_rotation_speed = VisualConfig.GRADIENT_ROTATION_SPEED + (voice_intensity * 2.0)
+        # Multi-stage amplitude scaling for more natural response
+        quiet_threshold = VisualConfig.QUIET_SPEECH_THRESHOLD
+        loud_threshold = VisualConfig.LOUD_SPEECH_THRESHOLD
+        
+        if rms < quiet_threshold:
+            # Quiet speech - subtle pulse
+            volume_multiplier = rms * (0.2 / quiet_threshold)
+        elif rms < loud_threshold:
+            # Normal speech - moderate scaling  
+            volume_multiplier = 0.2 + (rms - quiet_threshold) * (0.6 / (loud_threshold - quiet_threshold))
+        else:
+            # Loud speech - more dramatic effect but capped
+            volume_multiplier = 0.8 + (rms - loud_threshold) * (0.4 / (1.0 - loud_threshold))
+        
+        volume_multiplier = min(2.0, volume_multiplier)  # Cap at 2.0 for visual stability
+        
+        # Dynamic ring sizing with smooth response
+        base_expansion = volume_multiplier * 60  # Base expansion amount
+        voice_boost = voice_energy * 30 * VisualConfig.VOICE_ENERGY_BOOST  # Voice energy with configurable boost
+        
+        self.target_outer_radius = VisualConfig.DEFAULT_OUTER_RADIUS + base_expansion + voice_boost
+        self.target_inner_radius = VisualConfig.DEFAULT_INNER_RADIUS + (base_expansion * 0.6) + (voice_boost * 0.4)
+        
+        # Opacity scaling - more responsive to amplitude changes
+        opacity_base = 180
+        opacity_boost = volume_multiplier * 80  # Up to +80 opacity boost
+        voice_opacity_boost = voice_energy * 40  # Additional voice energy boost
+        self.target_opacity = min(255, opacity_base + opacity_boost + voice_opacity_boost)
+        
+        # Gradient rotation speed - responsive to both volume and voice energy
+        rotation_base = VisualConfig.GRADIENT_ROTATION_SPEED
+        rotation_boost = volume_multiplier * 1.5 + voice_energy * 2.0
+        self.gradient_rotation_speed = rotation_base + rotation_boost
     
     def transition_to_idle(self):
         """Transition to idle state"""
@@ -347,18 +393,24 @@ class RingRenderer:
     
     def render(self, delta_time):
         """Render the ring with current state"""
-        # Smooth interpolation to target values
+        # Use faster animation speed during speech for more responsive amplitude tracking
+        if self.current_state == "speaking":
+            animation_speed = VisualConfig.AMPLITUDE_RESPONSE_SPEED
+        else:
+            animation_speed = self.animation_speed
+        
+        # Smooth interpolation to target values with state-appropriate speed
         self.current_outer_radius = self.lerp(
             self.current_outer_radius, self.target_outer_radius, 
-            self.animation_speed * delta_time * 60
+            animation_speed * delta_time * 60
         )
         self.current_inner_radius = self.lerp(
             self.current_inner_radius, self.target_inner_radius,
-            self.animation_speed * delta_time * 60
+            animation_speed * delta_time * 60
         )
         self.current_opacity = self.lerp(
             self.current_opacity, self.target_opacity,
-            self.animation_speed * delta_time * 60
+            animation_speed * delta_time * 60
         )
         
         # Update gradient rotation
@@ -391,7 +443,7 @@ class RingRenderer:
 class JarvisVisual:
     """Main application controller for the Jarvis visual interface"""
     
-    def __init__(self, width=800, height=600, fullscreen=False):
+    def __init__(self, width=800, height=600, fullscreen=False, brain_host='localhost', brain_port=8001):
         # Initialize pygame
         pygame.init()
         
@@ -403,8 +455,8 @@ class JarvisVisual:
         
         pygame.display.set_caption("Jarvis Visual Interface")
         
-        # Initialize components with TTS audio receiver instead of microphone monitoring
-        self.audio_monitor = TTSAudioReceiver()
+        # Initialize components with TTS audio receiver connected to brain server
+        self.audio_monitor = TTSAudioReceiver(brain_host=brain_host, brain_port=brain_port)
         self.ring_renderer = RingRenderer(self.screen)
         self.particle_system = ParticleSystem()
         
@@ -490,9 +542,21 @@ class JarvisVisual:
         # Start TTS monitoring
         if not self.audio_monitor.start_monitoring():
             print("Failed to connect to Jarvis brain server - running in idle mode")
+        else:
+            print("✓ Connected to brain server - visual sync enabled")
+            # Show amplitude monitoring status
+            if hasattr(self.audio_monitor, 'enable_amplitude_monitoring'):
+                if self.audio_monitor.enable_amplitude_monitoring:
+                    print("✓ Real-time amplitude monitoring enabled")
+                else:
+                    print("⚠ Using fixed amplitude values (audio monitoring disabled)")
         
         self.running = True
         last_time = time.time()
+        
+        # Debug: Show initial analysis state
+        initial_analysis = self.audio_monitor.get_latest_analysis()
+        print(f"Initial state: RMS={initial_analysis['rms']:.3f}, Speech={initial_analysis['is_speech']}")
         
         try:
             while self.running:
@@ -531,11 +595,13 @@ def main():
     parser.add_argument('--height', type=int, default=600, help='Window height')
     parser.add_argument('--theme', choices=['jarvis', 'ironman', 'matrix'], default='jarvis',
                        help='Color theme')
+    parser.add_argument('--brain-host', default='localhost', help='Brain server hostname')
+    parser.add_argument('--brain-port', type=int, default=8001, help='Brain server port')
     
     args = parser.parse_args()
     
     # Create and run application
-    app = JarvisVisual(args.width, args.height, args.fullscreen)
+    app = JarvisVisual(args.width, args.height, args.fullscreen, args.brain_host, args.brain_port)
     
     # Set theme
     if args.theme == 'ironman':
