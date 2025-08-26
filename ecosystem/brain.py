@@ -22,12 +22,12 @@ client_types = {}
 async def memory_clear_worker():
     while True:
         try:
-            # wait for event to be set OR timeout after 5 minutes
-            await asyncio.wait_for(memory_clear_event.wait(), timeout=1800)
+            # wait for event to be set OR timeout after 6 hours
+            await asyncio.wait_for(memory_clear_event.wait(), timeout=21600)
             memory_clear_event.clear()  # reset event
         except asyncio.TimeoutError:
             conversational_model.clear_memory()
-            print("[SERVER]: Model memory cleared due to 5 minutes of inactivity.")
+            print("[SERVER]: Model memory cleared due to 6 hours of inactivity.")
 
 # converse
 async def converse(user_input, websocket, client_type="audio"):

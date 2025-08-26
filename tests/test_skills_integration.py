@@ -55,10 +55,16 @@ class TestCalendarSkill:
         """Test that date range is calculated correctly."""
         calendar_skill = Calendar()
         
-        with patch('datetime.datetime') as mock_datetime:
+        # Mock the entire datetime module
+        with patch('skills.CalendarSkill.datetime') as mock_datetime_module:
             mock_now = datetime(2024, 1, 15, 10, 0, 0)
-            mock_datetime.now.return_value = mock_now
-            mock_datetime.timedelta = timedelta  # Keep real timedelta
+            # Set up mock datetime module
+            mock_datetime_module.datetime.now.return_value = mock_now
+            mock_datetime_module.timedelta = timedelta  # Keep real timedelta
+            # Keep the real datetime class for isinstance checks
+            mock_datetime_module.datetime = datetime
+            # Override just the now method
+            mock_datetime_module.datetime.now = Mock(return_value=mock_now)
             
             result = calendar_skill.get_events_for_n_days(5)
             

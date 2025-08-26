@@ -15,6 +15,52 @@ import time
 from unittest.mock import Mock, MagicMock, patch
 from pathlib import Path
 
+# Apply global patches to prevent real API calls during test imports
+def pytest_configure(config):
+    """Configure pytest with global patches."""
+    # Mock OpenAI to prevent real API calls during imports
+    openai_patcher = patch('openai.OpenAI')
+    mock_openai_class = openai_patcher.start()
+    mock_client = Mock()
+    
+    # Mock streaming response for initialization calls
+    mock_chunk = Mock()
+    mock_chunk.choices = [Mock()]
+    mock_chunk.choices[0].delta = Mock()
+    mock_chunk.choices[0].delta.content = "Hello, sir."
+    mock_chunk.choices[0].finish_reason = None
+    
+    mock_final_chunk = Mock()
+    mock_final_chunk.choices = [Mock()]
+    mock_final_chunk.choices[0].delta = Mock()
+    mock_final_chunk.choices[0].delta.content = None
+    mock_final_chunk.choices[0].finish_reason = "stop"
+    
+    mock_client.chat.completions.create.return_value = [mock_chunk, mock_final_chunk]
+    mock_openai_class.return_value = mock_client
+    
+    # Mock Config to prevent real config file reads during imports
+    config_patcher = patch('classes.Config.Config')
+    mock_config_class = config_patcher.start()
+    mock_config_instance = Mock()
+    
+    def get_key_side_effect(bucket, key):
+        return TEST_CONFIG.get(bucket, {}).get(key, f"test_{key}")
+    
+    mock_config_instance.get_key.side_effect = get_key_side_effect
+    mock_config_class.return_value = mock_config_instance
+    
+    # Store the patchers to clean them up later
+    config._openai_patcher = openai_patcher
+    config._config_patcher = config_patcher
+
+def pytest_unconfigure(config):
+    """Clean up global patches."""
+    if hasattr(config, '_openai_patcher'):
+        config._openai_patcher.stop()
+    if hasattr(config, '_config_patcher'):
+        config._config_patcher.stop()
+
 # Test configuration constants (different from production)
 TEST_PORT = 8002  # Different from production port 8001
 TEST_BRAIN_PORT = 8003
@@ -119,16 +165,22 @@ def mock_openai():
     with patch('openai.OpenAI') as mock_openai_class:
         mock_client = Mock()
         
-        # Mock chat completions
-        mock_response = Mock()
-        mock_choice = Mock()
-        mock_message = Mock()
-        mock_message.content = "Test response from Jarvis"
-        mock_message.tool_calls = None
-        mock_choice.message = mock_message
-        mock_response.choices = [mock_choice]
+        # Mock chat completions for streaming
+        mock_chunk = Mock()
+        mock_chunk.choices = [Mock()]
+        mock_chunk.choices[0].delta = Mock()
+        mock_chunk.choices[0].delta.content = "Test response from Jarvis"
+        mock_chunk.choices[0].finish_reason = None
         
-        mock_client.chat.completions.create.return_value = mock_response
+        # Create a final chunk to end the stream
+        mock_final_chunk = Mock()
+        mock_final_chunk.choices = [Mock()]
+        mock_final_chunk.choices[0].delta = Mock()
+        mock_final_chunk.choices[0].delta.content = None
+        mock_final_chunk.choices[0].finish_reason = "stop"
+        
+        # Mock the streaming response
+        mock_client.chat.completions.create.return_value = [mock_chunk, mock_final_chunk]
         mock_openai_class.return_value = mock_client
         
         yield mock_client
@@ -219,7 +271,7 @@ def mock_requests():
 @pytest.fixture(scope="function")
 def mock_caldav():
     """Mock CalDAV client for calendar integration."""
-    with patch('caldav.DAVClient') as mock_caldav_class:
+    with patch('skills.CalendarSkill.DAVClient') as mock_caldav_class:
         mock_client = Mock()
         mock_principal = Mock()
         mock_calendar = Mock()

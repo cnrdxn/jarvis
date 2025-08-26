@@ -392,7 +392,7 @@ fi
 # 4. Start Visual Client
 if [ "$ENABLE_VISUAL" = true ]; then
     start_component "jarvis-visual" \
-        "cd $(pwd) && python3 -m ecosystem.visual_client --width $VISUAL_WIDTH --height $VISUAL_HEIGHT" \
+        "cd $(pwd) && export DISPLAY=:0 && python3 -m ecosystem.visual_client --width $VISUAL_WIDTH --height $VISUAL_HEIGHT" \
         "Visual Client"
 fi
 

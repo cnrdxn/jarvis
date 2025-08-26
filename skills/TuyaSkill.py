@@ -71,13 +71,17 @@ class TuyaSkill:
                 version = device_info["version"]
                 
                 if device_ip and device_key:
-                    # Create TinyTuya device connection
+                    # Create TinyTuya device connection with timeout settings
                     device_connection = tinytuya.Device(
                         dev_id=device_id,
                         address=device_ip,
                         local_key=device_key,
                         version=version
                     )
+                    
+                    # Set connection timeout to 5 seconds for faster failure detection
+                    device_connection.set_socketTimeout(5)
+                    device_connection.set_socketRetryLimit(1)
                     
                     self.device_connections[device_name] = device_connection
                     logging.info(f"Initialized connection for {device_name} ({device_ip})")
@@ -155,6 +159,30 @@ class TuyaSkill:
         
         return None
     
+    def _quick_connectivity_check(self, device_connection: tinytuya.Device, device_name: str) -> bool:
+        """Quick connectivity check with short timeout"""
+        try:
+            # Try a simple status check with very short timeout
+            device_connection.set_socketTimeout(3)  # 3 second timeout for quick check
+            status = device_connection.status()
+            
+            if status is None:
+                logging.warning(f"Device {device_name} returned no status (likely offline)")
+                return False
+            elif isinstance(status, dict) and status.get('Error'):
+                logging.warning(f"Device {device_name} connectivity error: {status.get('Error')}")
+                return False
+            elif isinstance(status, dict) and 'dps' in status:
+                logging.info(f"Device {device_name} is online and responsive")
+                return True
+            else:
+                logging.warning(f"Device {device_name} returned unexpected status format: {status}")
+                return False
+                
+        except Exception as e:
+            logging.warning(f"Quick connectivity check failed for {device_name}: {e}")
+            return False
+    
     def _send_blind_command(self, device_name: str, command: str) -> bool:
         """Send command to blind device using local control"""
         device_connection = self._get_device_connection(device_name)
@@ -168,14 +196,17 @@ class TuyaSkill:
             logging.error(f"Device {device_name} is not a blind/curtain")
             return False
         
+        # Quick connectivity check first
+        if not self._quick_connectivity_check(device_connection, device_name):
+            logging.error(f"Device {device_name} is not reachable or offline")
+            return False
+        
         try:
-            # Get current device status to understand DPS structure
-            status = device_connection.status()
-            logging.info(f"Current device status for {device_name}: {status}")
+            # Device is online, proceed with command
+            logging.info(f"Sending {command} command to {device_name}")
             
-            if not status or 'dps' not in status:
-                logging.error(f"Failed to get device status for {device_name}")
-                return False
+            # Reset timeout for command execution
+            device_connection.set_socketTimeout(5)
             
             # This device uses position-based control (DPS 101) instead of action commands
             # DPS 101: 0 = fully open, 100 = fully closed
@@ -300,15 +331,34 @@ class TuyaSkill:
         
         if not device_connection or not device_info:
             logging.error(f"Device connection not found for {device_name}")
-            return None
+            return {
+                "name": device_info["name"] if device_info else device_name,
+                "online": False,
+                "error": "Device connection not found"
+            }
         
         if not device_info["is_blind"]:
             logging.error(f"Device {device_name} is not a blind/curtain")
-            return None
+            return {
+                "name": device_info["name"],
+                "online": False,
+                "error": "Device is not a blind/curtain"
+            }
+        
+        # Quick connectivity check first
+        if not self._quick_connectivity_check(device_connection, device_name):
+            return {
+                "name": device_info["name"],
+                "online": False,
+                "error": "Device is offline or unreachable"
+            }
         
         try:
+            # Device is online, get detailed status
+            device_connection.set_socketTimeout(5)
             status = device_connection.status()
-            if status and 'dps' in status:
+            
+            if status and isinstance(status, dict) and 'dps' in status:
                 dps = status['dps']
                 return {
                     "name": device_info["name"],
@@ -322,7 +372,7 @@ class TuyaSkill:
                 return {
                     "name": device_info["name"],
                     "online": False,
-                    "error": "Failed to get device status"
+                    "error": f"Invalid status response: {status}"
                 }
         except Exception as e:
             logging.error(f"Error getting status for {device_name}: {e}")

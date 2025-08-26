@@ -202,13 +202,13 @@ class ParticleSystem:
     
     def __init__(self):
         self.particles = []
-        self.max_particles = 50
+        self.max_particles = 25  # Reduced from 50 for performance
         self.ring_particles = []  # Particles that follow the ring
         
     def emit_particles(self, center, outer_radius, inner_radius, audio_intensity, gradient_rotation):
         """Emit particles around the ring based on audio intensity"""
-        # Emit particles around the ring based on audio intensity
-        particle_count = int(audio_intensity * 15) + 5  # Always have some particles
+        # Reduced particle emission for better performance
+        particle_count = int(audio_intensity * 8) + 2  # Reduced from 15+5
         
         for _ in range(particle_count):
             # Position particles around the ring
@@ -333,6 +333,11 @@ class RingRenderer:
         self.pulse_frequency = 2.0  # Hz
         self.breathing_frequency = VisualConfig.BREATHING_RATE
         self.gradient_rotation_speed = VisualConfig.GRADIENT_ROTATION_SPEED
+        
+        # Performance optimization: Pre-computed surfaces cache
+        self.surface_cache = {}
+        self.cache_max_size = 10
+        self.last_cache_key = None
     
     def lerp(self, start, end, factor):
         """Linear interpolation between start and end values"""
@@ -380,31 +385,42 @@ class RingRenderer:
         pygame.draw.line(surface, color, (inner_x, inner_y), (outer_x, outer_y), 2)
     
     def draw_gradient_ring(self, center, outer_radius, inner_radius, color_start, color_end, rotation, opacity):
-        """Draw ring exactly like the target sketch using gaussian blur for natural glow"""
-        # Debug output (print occasionally)
-        if int(time.time()) % 2 == 0 and int(time.time() * 10) % 10 == 0:
-            print(f"Drawing ring: center={center}, outer_r={outer_radius:.1f}, inner_r={inner_radius:.1f}, opacity={opacity:.1f}")
+        """Optimized ring rendering with surface caching and reduced operations"""
+        # Create cache key based on rounded values to improve cache hits
+        cache_key = (
+            int(outer_radius / 5) * 5,  # Round to nearest 5
+            int(inner_radius / 5) * 5,
+            int(rotation / 10) * 10,    # Round to nearest 10 degrees
+            int(opacity / 20) * 20,     # Round to nearest 20 opacity
+            color_start, color_end
+        )
+        
+        # Check cache first
+        if cache_key in self.surface_cache and cache_key == self.last_cache_key:
+            cached_surface = self.surface_cache[cache_key]
+            self.screen.blit(cached_surface, (center[0] - cached_surface.get_width()//2, 
+                                            center[1] - cached_surface.get_height()//2))
+            return
         
         # Ring thickness
         ring_thickness = outer_radius - inner_radius
         
-        # Create surface for the gradient ring
-        ring_size = int(outer_radius * 2.5)
+        # Create surface for the gradient ring - smaller size for performance
+        ring_size = int(outer_radius * 2.2)  # Reduced from 2.5
         ring_surface = pygame.Surface((ring_size, ring_size), pygame.SRCALPHA)
         ring_center = (ring_size // 2, ring_size // 2)
         
-        # Draw gradient ring with optimal segments for smooth transition
-        num_segments = 120  # Balanced quality and performance
+        # Reduced segments for better performance
+        num_segments = 60  # Reduced from 120
         
         for i in range(num_segments):
             angle = (i * 360 / num_segments + rotation) % 360
-            angle_rad = math.radians(angle)
             
-            # Create smooth gradient transition around the ring
+            # Simplified gradient calculation
             t = (angle / 360.0) * 2 * math.pi
             gradient_factor = (math.sin(t) + 1) / 2
             
-            # Interpolate between cyan and magenta
+            # Interpolate between colors
             r = int(color_start[0] + (color_end[0] - color_start[0]) * gradient_factor)
             g = int(color_start[1] + (color_end[1] - color_start[1]) * gradient_factor)
             b = int(color_start[2] + (color_end[2] - color_start[2]) * gradient_factor)
@@ -414,7 +430,6 @@ class RingRenderer:
             start_angle = math.radians(angle - segment_width/2)
             end_angle = math.radians(angle + segment_width/2)
             
-            # Create arc for this segment
             arc_rect = pygame.Rect(
                 ring_center[0] - outer_radius,
                 ring_center[1] - outer_radius,
@@ -425,34 +440,41 @@ class RingRenderer:
             pygame.draw.arc(ring_surface, (r, g, b), arc_rect,
                           start_angle, end_angle, int(ring_thickness))
         
-        # Create natural glow effect using pygame-ce's native gaussian_blur
-        glow_layers = [
-            (1.6, 0.25, 20),  # Outer glow - very strong blur
-            (1.4, 0.4, 15),   # Medium glow - strong blur
-            (1.2, 0.6, 10),   # Inner glow - medium blur
-        ]
+        # Simplified glow effect - only one layer for performance
+        glow_size = (int(ring_size * 1.3), int(ring_size * 1.3))
+        glow_surface = pygame.transform.smoothscale(ring_surface, glow_size)
         
-        for scale_factor, alpha_factor, blur_radius in glow_layers:
-            # Scale the ring surface for glow effect
-            glow_size = (int(ring_size * scale_factor), int(ring_size * scale_factor))
-            glow_surface = pygame.transform.smoothscale(ring_surface, glow_size)
-            
-            # Apply native gaussian blur for natural glow
-            if blur_radius > 0:
-                glow_surface = pygame.transform.gaussian_blur(glow_surface, blur_radius)
-            
-            glow_surface.set_alpha(int(opacity * alpha_factor))
-            
-            # Center the glow
-            glow_center = (glow_size[0] // 2, glow_size[1] // 2)
-            self.screen.blit(glow_surface, (center[0] - glow_center[0], center[1] - glow_center[1]))
+        # Reduced blur radius for performance
+        glow_surface = pygame.transform.gaussian_blur(glow_surface, 8)
+        glow_surface.set_alpha(int(opacity * 0.3))
         
-        # Draw the main ring on top
+        # Create final composite surface
+        final_size = max(glow_size)
+        final_surface = pygame.Surface((final_size, final_size), pygame.SRCALPHA)
+        
+        # Draw glow
+        glow_center = (final_size // 2, final_size // 2)
+        final_surface.blit(glow_surface, (glow_center[0] - glow_size[0]//2, 
+                                        glow_center[1] - glow_size[1]//2))
+        
+        # Draw main ring
         ring_surface.set_alpha(int(opacity * 0.9))
-        self.screen.blit(ring_surface, (center[0] - ring_center[0], center[1] - ring_center[1]))
+        final_surface.blit(ring_surface, (glow_center[0] - ring_size//2, 
+                                        glow_center[1] - ring_size//2))
         
-        # Add thin white circle in the center to match target design
-        center_circle_radius = int(inner_radius * 0.95)  # Slightly smaller than inner radius
+        # Cache the result
+        if len(self.surface_cache) >= self.cache_max_size:
+            # Remove oldest cache entry
+            self.surface_cache.clear()
+        
+        self.surface_cache[cache_key] = final_surface
+        self.last_cache_key = cache_key
+        
+        # Draw to screen
+        self.screen.blit(final_surface, (center[0] - final_size//2, center[1] - final_size//2))
+        
+        # Add center circle
+        center_circle_radius = int(inner_radius * 0.95)
         pygame.draw.circle(self.screen, (255, 255, 255), center, center_circle_radius, 2)
     
     def render(self, delta_time):
@@ -521,7 +543,7 @@ class JarvisVisual:
         # Application state
         self.running = False
         self.clock = pygame.time.Clock()
-        self.fps = 60
+        self.fps = 30  # Reduced from 60 for performance
         
         # Background color (dark for better ring visibility)
         self.bg_color = (10, 10, 20)
