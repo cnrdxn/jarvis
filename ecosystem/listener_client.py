@@ -24,7 +24,7 @@ def play_jarvis_done_sound():
     """Play the jarvis_done.wav file to indicate conversation has ended."""
     try:
         pygame.mixer.init()
-        wav_path = "/home/cnrdxn/projects/house-butler/artifacts/jarvis_done.wav"
+        wav_path = "/home/cnrdxn/projects/jarvis/artifacts/jarvis_done.wav"
         if os.path.exists(wav_path):
             pygame.mixer.music.load(wav_path)
             pygame.mixer.music.play()

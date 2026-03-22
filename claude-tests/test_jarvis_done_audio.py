@@ -12,7 +12,7 @@ def play_jarvis_done_sound():
     """Play the jarvis_done.wav file to indicate conversation has ended."""
     try:
         pygame.mixer.init()
-        wav_path = "/home/cnrdxn/projects/house-butler/artifacts/jarvis_done.wav"
+        wav_path = "/home/cnrdxn/projects/jarvis/artifacts/jarvis_done.wav"
         if os.path.exists(wav_path):
             print(f"[TEST] Playing jarvis_done.wav from {wav_path}")
             pygame.mixer.music.load(wav_path)
@@ -33,7 +33,7 @@ def play_jarvis_done_sound():
 
 def test_wav_file_exists():
     """Test that the jarvis_done.wav file exists."""
-    wav_path = "/home/cnrdxn/projects/house-butler/artifacts/jarvis_done.wav"
+    wav_path = "/home/cnrdxn/projects/jarvis/artifacts/jarvis_done.wav"
     if os.path.exists(wav_path):
         print(f"[TEST] ✓ jarvis_done.wav exists at {wav_path}")
         # Check file size

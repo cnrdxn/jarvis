@@ -31,7 +31,7 @@ def compare_with_existing():
     """Compare discovered devices with existing configuration"""
     print("\n=== Comparing with existing devices.json ===")
     
-    devices_file = "/home/cnrdxn/projects/house-butler/artifacts/devices.json"
+    devices_file = "/home/cnrdxn/projects/jarvis/artifacts/devices.json"
     if os.path.exists(devices_file):
         with open(devices_file, 'r') as f:
             existing_devices = json.load(f)
